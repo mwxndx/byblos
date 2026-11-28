@@ -1,20 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import logger from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/errorHandler.js';
 
 import { uploadToCloudinary, deleteFromCloudinary } from '../../shared/utils/cloudinary.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 class ImageService {
     constructor() {
         this.uploadDir = path.join(process.cwd(), 'uploads', 'images');
-        this.baseUrl = process.env.BACKEND_URL || 'https://byblosafrica.site';
         const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
         const apiKey = process.env.CLOUDINARY_API_KEY;
         this.useCloudinary = !!(cloudName && apiKey &&

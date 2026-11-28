@@ -103,8 +103,8 @@ export function getAppVersionPolicy() {
   const fileVersion = readVersionJson() || readGradleBuildVersion();
 
   // Baseline fallbacks
-  const defaultCode = 88;
-  const defaultName = '1.0.88';
+  const defaultCode = 89;
+  const defaultName = '1.0.89';
 
   const latestAndroidVersionCode =
     runtimeLatestCode ?? envLatestCode ?? fileVersion?.versionCode ?? defaultCode;
@@ -128,9 +128,9 @@ export function getAppVersionPolicy() {
     storeUrl,
     webStoreUrl,
     releaseNotes: [
-      'Made buyer custom-message prompts optional on custom products so sellers can set production days alone.',
-      'Polished the Buyer Dashboard with borderless shop cards in light and dark modes and added the Mzigo Ego Hub pickup address in the bag summary.',
-      'Hardened creator-link attribution and privileged account security with full end-to-end verification.'
+      'Rewrote all dashboards (Buyer, Creator, Seller, Mzigo, Marketing) with consistent semantic design tokens, 100dvh safe-area layouts, and mobile PWA polish.',
+      'Cleaned the backend Wave 1 layer — extracted shared Paystack HTTP plumbing, unified pagination helpers, and removed dead utility code.',
+      'Hardened the backend with infrastructure improvements including centralized amount-conversion, consolidated retry logic, and stricter image-upload validation.'
     ]
   };
 }

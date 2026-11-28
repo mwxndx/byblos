@@ -8,6 +8,10 @@
  * shape the frontend's PaginationMeta type already expects.
  */
 
+import { clampLimit, clampOffset } from './pagination.js';
+
+export { clampLimit, clampOffset };
+
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 
@@ -23,7 +27,7 @@ const MAX_PAGE_SIZE = 100;
  */
 export function parsePaginationParams(queryParams = {}, { defaultLimit = DEFAULT_PAGE_SIZE, maxLimit = MAX_PAGE_SIZE } = {}) {
   const page = Math.max(1, Number.parseInt(queryParams.page, 10) || 1);
-  const limit = Math.min(maxLimit, Math.max(1, Number.parseInt(queryParams.limit, 10) || defaultLimit));
+  const limit = clampLimit(queryParams.limit, defaultLimit, maxLimit);
   const offset = (page - 1) * limit;
   return { page, limit, offset };
 }

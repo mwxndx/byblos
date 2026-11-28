@@ -1,34 +1,26 @@
-import axios from 'axios';
 import crypto from 'node:crypto';
-import https from 'node:https';
 import logger from '../../shared/utils/logger.js';
 import {
     normalizePaystackTransferPayload,
     normalizePaystackTransferStatus
 } from '../../shared/utils/paystackTransferNormalizer.js';
 import { executeWithRetry } from '../../shared/utils/retryUtils.js';
+import {
+    createPaystackHttpClient,
+    getPaystackAuthHeader,
+    toPaystackSubunit,
+    fromPaystackSubunit
+} from './paystackHttpBase.js';
 
 class PaystackTransferClient {
     constructor() {
         this.baseUrl = process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co';
         this.secretKey = process.env.PAYSTACK_SECRET_KEY;
-        this.client = axios.create({
-            baseURL: this.baseUrl,
-            headers: {
-                'Content-Type': 'application/json',
-                'User-Agent': 'Byblos/1.1 (Axios)'
-            },
-            timeout: 30000,
-            httpsAgent: new https.Agent({
-                keepAlive: true,
-                rejectUnauthorized: true
-            })
-        });
+        this.client = createPaystackHttpClient(this.baseUrl);
     }
 
     getAuthHeader() {
-        if (!this.secretKey) throw new Error('Paystack secret key not configured');
-        return `Bearer ${this.secretKey}`;
+        return getPaystackAuthHeader(this.secretKey);
     }
 
     normalizePhoneForTransfer(phone) {
@@ -180,16 +172,11 @@ class PaystackTransferClient {
     }
 
     _toPaystackAmount(amount) {
-        const parsed = Number.parseFloat(amount);
-        if (!Number.isFinite(parsed) || parsed <= 0) {
-            throw new Error(`Invalid Paystack transfer amount: ${amount}`);
-        }
-        return Math.round(parsed * 100);
+        return toPaystackSubunit(amount, 'Paystack transfer amount');
     }
 
     _fromPaystackAmount(amountSubunit) {
-        const parsed = Number.parseFloat(amountSubunit);
-        return Number.isFinite(parsed) ? Math.round(parsed) / 100 : parsed;
+        return fromPaystackSubunit(amountSubunit);
     }
 
     _normalizeTransferStatus(status) {

@@ -1,5 +1,4 @@
 import axios from 'axios';
-import https from 'node:https';
 import dns from 'node:dns';
 import logger from '../../shared/utils/logger.js';
 import { PaymentStatus } from '../../shared/constants/enums.js';
@@ -8,6 +7,12 @@ import {
     normalizePaystackPaymentStatus
 } from '../../shared/utils/paystackPaymentNormalizer.js';
 import { executeWithRetry } from '../../shared/utils/retryUtils.js';
+import {
+    createPaystackHttpClient,
+    getPaystackAuthHeader,
+    toPaystackSubunit,
+    fromPaystackSubunit
+} from './paystackHttpBase.js';
 
 class PaystackProviderClient {
     constructor() {
@@ -32,34 +37,18 @@ class PaystackProviderClient {
             logger.warn('[PAYSTACK-INIT] DNS setup failed:', error.message);
         }
 
-        this.httpsAgent = new https.Agent({
-            keepAlive: true,
-            keepAliveMsecs: 30000,
+        this.client = createPaystackHttpClient(this.baseUrl, {
             maxSockets: 50,
             maxFreeSockets: 10,
             timeout: 30000,
-            scheduling: 'lifo',
-            rejectUnauthorized: true
-        });
-
-        this.client = axios.create({
-            baseURL: this.baseUrl,
-            headers: {
-                'Content-Type': 'application/json',
-                'User-Agent': 'Byblos/1.1 (Axios)'
-            },
-            timeout: 30000,
-            httpsAgent: this.httpsAgent
+            scheduling: 'lifo'
         });
 
         logger.info(`PaystackProviderClient initialized with BaseURL: ${this.baseUrl}`);
     }
 
     getAuthHeader() {
-        if (!this.secretKey) {
-            throw new Error('Paystack secret key not configured');
-        }
-        return `Bearer ${this.secretKey}`;
+        return getPaystackAuthHeader(this.secretKey);
     }
 
     normalizePhoneForCharge(phone) {
@@ -147,7 +136,7 @@ class PaystackProviderClient {
                 endpoint: `${this.baseUrl}/charge`
             });
 
-            const response = await this._retryRequest(async () => {
+            const response = await executeWithRetry(async () => {
                 return this.client.post('/charge', payload, {
                     headers: {
                         Authorization: this.getAuthHeader(),
@@ -156,7 +145,7 @@ class PaystackProviderClient {
                     },
                     timeout: 30000
                 });
-            }, 1, 2000);
+            }, { maxRetries: 1, baseDelayMs: 1000 });
 
             const responseData = response.data || {};
             if (responseData.status === false) {
@@ -362,41 +351,15 @@ class PaystackProviderClient {
     }
 
     _toPaystackAmount(amount) {
-        const numericAmount = Number.parseFloat(amount);
-        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-            throw new Error(`Invalid Paystack amount: ${amount}`);
-        }
-        return Math.round(numericAmount * 100);
+        return toPaystackSubunit(amount, 'Paystack amount');
     }
 
     _fromPaystackAmount(amountSubunit) {
-        return Math.round(Number(amountSubunit)) / 100;
+        return fromPaystackSubunit(amountSubunit);
     }
 
     _normalizePaystackStatus(status) {
         return normalizePaystackPaymentStatus(status);
-    }
-
-    async _retryRequest(fn, retries = 1, delay = 1000) {
-        let lastError;
-        // Exponential retry backoff loop is inherently sequential
-        for (let attempt = 1; attempt <= retries + 1; attempt += 1) { // NOSONAR: javascript:S9382
-            try {
-                return await fn();
-            } catch (error) {
-                lastError = error;
-                if (!this._shouldRetry(error, attempt, retries)) throw error;
-                await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, attempt - 1)));
-            }
-        }
-        throw lastError;
-    }
-
-    _shouldRetry(error, attempt, maxRetries) {
-        if (attempt > maxRetries) return false;
-        const retryableCodes = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'EPIPE', 'ECONNABORTED']);
-        if (retryableCodes.has(error.code)) return true;
-        return Boolean(error.response && error.response.status >= 500);
     }
 
     _getRetryReason(error) {
