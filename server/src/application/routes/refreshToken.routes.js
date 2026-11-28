@@ -4,6 +4,7 @@ import { authLimiter } from '../middleware/authRateLimiter.js';
 import { verifyToken } from '../../shared/utils/jwt.js';
 import tokenBlacklist from '../../domains/identity/tokens/tokenBlacklist.service.js';
 import { verifyRefreshToken } from '../../shared/utils/refreshToken.js';
+import logger from '../../shared/utils/logger.js';
 
 const router = express.Router();
 
@@ -37,12 +38,12 @@ router.post('/revoke-token', authLimiter, async (req, res) => {
         if (decoded?.exp) {
           await tokenBlacklist.addToken(t, decoded.exp);
         }
-      } catch {
-        // Token already invalid/expired or malformed — ignore
+      } catch (err) {
+        logger.debug('[Auth] Ignoring malformed/expired token during revocation:', err?.message);
       }
     }));
-  } catch {
-    // Graceful error handling
+  } catch (err) {
+    logger.warn('[Auth] Token revocation batch failed:', err?.message);
   }
 
   return res.status(200).json({ status: 'success', message: 'Token(s) revoked' });

@@ -7,6 +7,7 @@ import {
     normalizePaystackPaymentStatus
 } from '../../shared/utils/paystackPaymentNormalizer.js';
 import { executeWithRetry } from '../../shared/utils/retryUtils.js';
+import { normalizeKenyanPhone } from '../../shared/utils/phone.js';
 import {
     createPaystackHttpClient,
     getPaystackAuthHeader,
@@ -54,22 +55,12 @@ class PaystackProviderClient {
     normalizePhoneForCharge(phone) {
         if (!phone) throw new Error('Phone number is required for Paystack charge');
 
-        let digits = phone.toString().replace(/\D/g, '');
-        if (digits.startsWith('254') && digits.length === 12) {
-            // already country-prefixed
-        } else if (digits.startsWith('0') && digits.length === 10) {
-            digits = `254${digits.substring(1)}`;
-        } else if (digits.length === 9 && /^[17]/.test(digits)) {
-            digits = `254${digits}`;
-        } else {
-            throw new Error(`Invalid phone number: "${phone}". Use a valid Kenyan number such as 0712345678 or +254712345678.`);
+        const local = normalizeKenyanPhone(phone);
+        if (!local) {
+            throw new Error(`Invalid Kenyan phone number for Paystack charge: "${phone}". Use a valid Kenyan number such as 0712345678 or +254712345678.`);
         }
 
-        if (!/^254[17]\d{8}$/.test(digits)) {
-            throw new Error(`Invalid Kenyan phone number for Paystack charge: "${phone}".`);
-        }
-
-        return `+${digits}`;
+        return `+254${local.slice(1)}`;
     }
 
     normalizePhoneForPayment(phone) {

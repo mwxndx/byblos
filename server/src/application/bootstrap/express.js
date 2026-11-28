@@ -82,7 +82,7 @@ export default async (app) => {
                     set.add(`${url.protocol}//www.${host}${port}`);
                 }
             } catch {
-                // Ignore non-URL origin strings
+                logger.debug('[CORS] Ignoring non-URL origin entry:', { origin: trimmed });
             }
         }
         return set;

@@ -5,6 +5,7 @@ import {
     normalizePaystackTransferStatus
 } from '../../shared/utils/paystackTransferNormalizer.js';
 import { executeWithRetry } from '../../shared/utils/retryUtils.js';
+import { normalizeKenyanPhone } from '../../shared/utils/phone.js';
 import {
     createPaystackHttpClient,
     getPaystackAuthHeader,
@@ -25,22 +26,11 @@ class PaystackTransferClient {
 
     normalizePhoneForTransfer(phone) {
         if (!phone) throw new Error('Phone number is required for transfer');
-        let digits = phone.toString().replace(/\D/g, '');
-        if (digits.startsWith('254') && digits.length === 12) {
-            digits = `0${digits.slice(3)}`;
-        } else if (digits.startsWith('0') && digits.length === 10) {
-            // already in the local format Paystack expects for Kenya mobile money recipients
-        } else if (digits.length === 9 && /^[17]/.test(digits)) {
-            digits = `0${digits}`;
-        } else {
+        const local = normalizeKenyanPhone(phone);
+        if (!local) {
             throw new Error(`Invalid Kenyan phone number for transfer: "${phone}".`);
         }
-
-        if (!/^0[17]\d{8}$/.test(digits)) {
-            throw new Error(`Invalid Kenyan phone number for transfer: "${phone}".`);
-        }
-
-        return digits;
+        return local;
     }
 
     async createTransferRecipient({ name, phoneNumber, currency = 'KES' }) {

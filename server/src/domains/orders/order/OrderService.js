@@ -5,7 +5,7 @@ import { OrderStatus } from '../../../shared/constants/enums.js';
 import Order from './order.model.js';
 import Buyer from '../../commerce/buyers/buyer.model.js';
 import escrowManager from '../escrow/EscrowManager.js';
-import { assertValidTransition } from '../../../shared/utils/OrderStatusGuard.js';
+import { assertValidTransition } from '../utils/OrderStatusGuard.js';
 import { assertOrderStatusUpdateAuthorized } from './orderStatusUpdatePolicy.js';
 import eventBus, { AppEvents } from '../../../application/events/eventBus.js';
 

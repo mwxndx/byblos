@@ -3,6 +3,7 @@ import { OrderStatus, OrderType } from '../../../shared/constants/enums.js';
 import eventBus, { AppEvents } from '../../../application/events/eventBus.js';
 import InventoryReservationService from '../../commerce/products/inventoryReservation.service.js';
 import refundAccountingService from '../../payments/refunds/refundAccounting.service.js';
+import { PRODUCT_ORDER_COLUMNS } from './order.model.js';
 
 export const executeExceptionalReversalHelper = async ({
   pool,
@@ -29,7 +30,7 @@ export const executeExceptionalReversalHelper = async ({
     await client.query('BEGIN');
 
     const { rows: orderRows } = await client.query(
-      'SELECT * FROM product_orders WHERE id = $1 FOR UPDATE',
+      `SELECT ${PRODUCT_ORDER_COLUMNS} FROM product_orders WHERE id = $1 FOR UPDATE`,
       [orderId]
     );
 
@@ -181,7 +182,7 @@ export const executeExceptionalReversalHelper = async ({
              true
            )
        WHERE id = $3
-       RETURNING *`,
+       RETURNING ${PRODUCT_ORDER_COLUMNS}`,
       [OrderStatus.REFUNDED, JSON.stringify(reversalAudit), orderId]
     );
     const updatedOrder = updatedRows[0];

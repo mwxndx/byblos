@@ -1,6 +1,21 @@
 import { pool } from '../../../infrastructure/database/database.js';
 import logger from '../../../shared/utils/logger.js';
 
+export const PRODUCT_ORDER_COLUMNS = `
+  id, order_number, buyer_id, seller_id,
+  total_amount, platform_fee_amount, seller_payout_amount, payment_method,
+  buyer_name, buyer_email, buyer_mobile_payment, buyer_whatsapp_number,
+  shipping_address, notes, metadata, status, payment_status,
+  service_requirements, fulfillment_type, delivery_location, order_type,
+  total_quantity, reservation_expires_at, location_address, location_lat, location_lng,
+  service_title, notification_sent, created_at, updated_at, client_checkout_token,
+  custom_production_deadline_at, custom_production_grace_deadline_at,
+  custom_production_reminder_sent_at, auto_cancelled_reason,
+  seller_dropoff_deadline, buyer_pickup_deadline, ready_for_pickup_at,
+  handoff_confirmed_at, cancelled_at, pre_handoff_sla, paid_at,
+  is_debt, is_seller_initiated, completed_at, payment_reference, payment_completed_at
+`;
+
 
 
 

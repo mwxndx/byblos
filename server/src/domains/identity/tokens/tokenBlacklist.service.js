@@ -56,7 +56,11 @@ class TokenBlacklistService {
      */
     async addToken(token, expiresAt, reason = 'revoked') {
         if (_graceInvalidator) {
-            try { _graceInvalidator(token, reason); } catch {}
+            try {
+                _graceInvalidator(token, reason);
+            } catch (err) {
+                logger.debug('[TOKEN-BLACKLIST] Grace invalidator failed:', err?.message);
+            }
         }
         let expSec;
         if (expiresAt instanceof Date) {

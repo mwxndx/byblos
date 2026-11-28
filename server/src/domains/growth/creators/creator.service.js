@@ -95,6 +95,30 @@ const CREATOR_SHOP_REQUEST_COLUMNS = `
   csr.created_at, csr.updated_at
 `;
 
+const SELLER_CREATOR_LINK_RETURNING_COLUMNS = `
+  id, seller_id, creator_id, code, commission_rate,
+  status, created_at, updated_at, click_count
+`;
+
+const SELLER_CREATOR_INVITE_RETURNING_COLUMNS = `
+  id, seller_id, email, invite_token, status,
+  invited_by_user_id, accepted_creator_id, expires_at,
+  created_at, updated_at
+`;
+
+const CREATOR_SHOP_REQUEST_RETURNING_COLUMNS = `
+  id, creator_id, seller_id, status, message,
+  created_at, updated_at
+`;
+
+const CREATOR_PROFILE_RETURNING_COLUMNS = `
+  id, user_id, first_name, last_name, email, mpesa_number,
+  whatsapp_number, instagram_link, tiktok_link, balance, total_sales,
+  total_earnings, referral_code, total_referral_earnings, status,
+  terms_accepted, terms_accepted_at, withdrawal_reserved_balance,
+  refund_withdrawal_reserved_balance, created_at, updated_at
+`;
+
 
 function _determineSuggestedRole(hasSeller, hasBuyer, defaultRole) {
   if (hasSeller && !hasBuyer) return 'seller';
@@ -172,14 +196,14 @@ class CreatorService {
              expires_at = $4,
              updated_at = NOW()
          WHERE id = $1
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_INVITE_RETURNING_COLUMNS}`,
         [existing.rows[0].id, token, invitedByUserId, expiresAt, existingCreator?.id || null]
       )
       : await pool.query(
         `INSERT INTO seller_creator_invites
            (seller_id, email, invite_token, invited_by_user_id, accepted_creator_id, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_INVITE_RETURNING_COLUMNS}`,
         [sellerId, normalizedEmail, token, invitedByUserId, existingCreator?.id || null, expiresAt]
       );
 
@@ -334,7 +358,7 @@ class CreatorService {
           `UPDATE seller_creator_invites
            SET status = 'declined', updated_at = NOW()
            WHERE id = $1
-           RETURNING *`,
+           RETURNING ${SELLER_CREATOR_INVITE_RETURNING_COLUMNS}`,
           [invite.id]
         );
         await client.query('COMMIT');
@@ -361,14 +385,14 @@ class CreatorService {
          DO UPDATE SET commission_rate = EXCLUDED.commission_rate,
                        status = 'active',
                        updated_at = NOW()
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_LINK_RETURNING_COLUMNS}`,
         [invite.seller_id, creatorId, code, commissionRate]
       );
       const accepted = await client.query(
         `UPDATE seller_creator_invites
          SET status = 'accepted', updated_at = NOW()
          WHERE id = $1
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_INVITE_RETURNING_COLUMNS}`,
         [invite.id]
       );
       await client.query(
@@ -677,7 +701,7 @@ class CreatorService {
         `INSERT INTO creators
            (user_id, first_name, last_name, username, username_confirmed, invited_via_email, email, mpesa_number, whatsapp_number, terms_accepted, terms_accepted_at)
          VALUES ($1, $2, $3, $4, $5, true, $6, $7, $8, true, NOW())
-         RETURNING *`,
+         RETURNING ${CREATOR_BASE_COLUMNS}`,
         [
           user.id,
           String(data.firstName).trim(),
@@ -700,7 +724,7 @@ class CreatorService {
          DO UPDATE SET commission_rate = EXCLUDED.commission_rate,
                        status = 'active',
                        updated_at = NOW()
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_LINK_RETURNING_COLUMNS}`,
         [invite.seller_id, creator.id, code, commissionRate]
       );
 
@@ -2037,7 +2061,7 @@ class CreatorService {
        VALUES ($1, $2, 'pending', $3, NOW(), NOW())
        ON CONFLICT (creator_id, seller_id)
        DO UPDATE SET status = 'pending', message = EXCLUDED.message, created_at = NOW(), updated_at = NOW()
-       RETURNING *`,
+       RETURNING ${CREATOR_SHOP_REQUEST_RETURNING_COLUMNS}`,
       [creatorId, sellerId, String(message || '').trim() || null]
     );
 
@@ -2406,7 +2430,7 @@ class CreatorService {
          DO UPDATE SET commission_rate = EXCLUDED.commission_rate,
                        status = 'active',
                        updated_at = NOW()
-         RETURNING *`,
+         RETURNING ${SELLER_CREATOR_LINK_RETURNING_COLUMNS}`,
         [sellerId, request.creator_id, code, commissionRate]
       );
 
@@ -2496,7 +2520,7 @@ class CreatorService {
 
     fields.push(`updated_at = NOW()`);
     const { rows } = await pool.query(
-      `UPDATE creators SET ${fields.join(', ')} WHERE id = $1 RETURNING *`,
+      `UPDATE creators SET ${fields.join(', ')} WHERE id = $1 RETURNING ${CREATOR_PROFILE_RETURNING_COLUMNS}`,
       values
     );
     return rows[0];

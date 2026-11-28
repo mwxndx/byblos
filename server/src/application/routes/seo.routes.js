@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../../infrastructure/database/database.js';
 import cacheService from '../../shared/utils/cache.service.js';
+import logger from '../../shared/utils/logger.js';
 
 const router = Router();
 const SITEMAP_CACHE_KEY = 'seo:sitemap:xml';
@@ -66,7 +67,8 @@ router.get('/sitemap.xml', async (req, res) => {
         res.header('Content-Type', 'application/xml');
         res.header('Cache-Control', 'public, max-age=3600');
         return res.send(xml);
-    } catch {
+    } catch (err) {
+        logger.error('[SEO] Error generating sitemap:', err?.message);
         return res.status(500).send('Error generating sitemap');
     }
 });

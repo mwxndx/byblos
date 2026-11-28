@@ -5,93 +5,79 @@ import { scheduleSettlementPromotion } from '../cron/settlementCron.js';
 import { scheduleOrderDeadlineChecks } from '../cron/orderDeadlineCron.js';
 import logger from '../../shared/utils/logger.js';
 
+async function startCronJob(label, startFn) {
+    try {
+        await startFn();
+        logger.info(`✅ ${label} started`);
+    } catch (err) {
+        logger.error(`❌ Failed to start ${label}:`, err.message);
+    }
+}
+
 export default async () => {
-    // 1. Payment Processing (every 5 min)
-    if (process.env.ENABLE_PAYMENT_CRON !== 'false') {
-        try {
-            schedulePaymentProcessing({ schedule: '1-56/5 * * * *', hoursAgo: 24, limit: 50 });
-            logger.info('✅ Payment processing cron started');
-        } catch (err) {
-            logger.error('❌ Failed to start payment cron:', err.message);
-        }
-    }
+    const jobs = [
+        {
+            enabled: process.env.ENABLE_PAYMENT_CRON !== 'false',
+            label: 'Payment processing cron',
+            start: () => schedulePaymentProcessing({ schedule: '1-56/5 * * * *', hoursAgo: 24, limit: 50 }),
+        },
+        {
+            enabled: true,
+            label: 'Reconciliation Engine',
+            start: async () => {
+                const ReconciliationEngine = (await import('../cron/reconciliationEngine.js')).default;
+                await ReconciliationEngine.start();
+            },
+        },
+        {
+            enabled: true,
+            label: 'Fulfillment Worker',
+            start: async () => {
+                const FulfillmentWorker = (await import('../cron/fulfillmentWorker.js')).default;
+                await FulfillmentWorker.start();
+            },
+        },
+        {
+            enabled: process.env.ENABLE_PAYOUT_RECONCILIATION !== 'false',
+            label: 'Payout reconciliation cron',
+            start: () => schedulePayoutReconciliation(),
+        },
+        {
+            enabled: process.env.ENABLE_SETTLEMENT_PROMOTION_CRON !== 'false',
+            label: 'Settlement promotion cron',
+            start: () => scheduleSettlementPromotion(),
+        },
+        {
+            enabled: process.env.ENABLE_ORDER_DEADLINE_CRON !== 'false',
+            label: 'Order deadline cron',
+            start: () => scheduleOrderDeadlineChecks(),
+        },
+        {
+            enabled: process.env.ENABLE_CLEANUP_CRON !== 'false',
+            label: 'Cleanup cron',
+            start: async () => {
+                const { scheduleCleanupJobs } = await import('../cron/cleanupCron.js');
+                scheduleCleanupJobs();
+            },
+        },
+        {
+            enabled: process.env.ENABLE_REFERRAL_CRON === 'true',
+            label: 'Referral rewards cron',
+            start: () => scheduleReferralRewards(),
+        },
+        {
+            enabled: process.env.ENABLE_LEDGER_AUDIT_CRON !== 'false',
+            label: 'Cryptographic ledger audit & anchoring cron',
+            start: async () => {
+                const { scheduleLedgerAudit } = await import('../cron/ledgerAuditCron.js');
+                scheduleLedgerAudit();
+            },
+        },
+    ];
 
-    // 2. Reconciliation Engine (Self-Healing)
-    try {
-        const ReconciliationEngine = (await import('../cron/reconciliationEngine.js')).default;
-        await ReconciliationEngine.start();
-        logger.info('✅ Reconciliation Engine started');
-    } catch (err) {
-        logger.error('❌ Failed to start Reconciliation Engine:', err.message);
-    }
-
-    // 5. Fulfillment Worker (Queue Processor)
-    try {
-        const FulfillmentWorker = (await import('../cron/fulfillmentWorker.js')).default;
-        await FulfillmentWorker.start();
-        logger.info('✅ Fulfillment Worker started');
-    } catch (err) {
-        logger.error('❌ Failed to start Fulfillment Worker:', err.message);
-    }
-
-    // 5b. Payout reconciliation
-    if (process.env.ENABLE_PAYOUT_RECONCILIATION !== 'false') {
-        try {
-            schedulePayoutReconciliation();
-            logger.info('Payout reconciliation cron started');
-        } catch (err) {
-            logger.error('Failed to start payout reconciliation cron:', err.message);
-        }
-    }
-
-    // 5c. Promote Paystack-settled seller earnings into withdrawable balance
-    if (process.env.ENABLE_SETTLEMENT_PROMOTION_CRON !== 'false') {
-        try {
-            scheduleSettlementPromotion();
-            logger.info('Settlement promotion cron started');
-        } catch (err) {
-            logger.error('Failed to start settlement promotion cron:', err.message);
-        }
-    }
-
-    // 5d. Order deadline checks, including custom production SLA reminders/refunds
-    if (process.env.ENABLE_ORDER_DEADLINE_CRON !== 'false') {
-        try {
-            scheduleOrderDeadlineChecks();
-            logger.info('Order deadline cron started');
-        } catch (err) {
-            logger.error('Failed to start order deadline cron:', err.message);
-        }
-    }
-
-    // 6. Cleanup Job (daily)
-    if (process.env.ENABLE_CLEANUP_CRON !== 'false') {
-        try {
-            const { scheduleCleanupJobs } = await import('../cron/cleanupCron.js');
-            scheduleCleanupJobs();
-            logger.info('✅ Cleanup cron started');
-        } catch (err) {
-            logger.error('❌ Failed to start cleanup cron:', err.message);
-        }
-    }
-    // 7. Monthly referral reward payout (Retired: seller-to-seller referrals discontinued)
-    if (process.env.ENABLE_REFERRAL_CRON === 'true') {
-        try {
-            scheduleReferralRewards();
-            logger.info('Referral rewards cron started');
-        } catch (err) {
-            logger.error('Failed to start referral rewards cron:', err.message);
-        }
-    }
-
-    // 8. Cryptographic Financial Ledger Audit & S3 WORM Anchoring (hourly)
-    if (process.env.ENABLE_LEDGER_AUDIT_CRON !== 'false') {
-        try {
-            const { scheduleLedgerAudit } = await import('../cron/ledgerAuditCron.js');
-            scheduleLedgerAudit();
-            logger.info('✅ Cryptographic ledger audit & anchoring cron started');
-        } catch (err) {
-            logger.error('❌ Failed to start ledger audit cron:', err.message);
+    for (const job of jobs) {
+        if (job.enabled) {
+            await startCronJob(job.label, job.start);
         }
     }
 };

@@ -6,7 +6,7 @@
  */
 import CorePaymentService from './CorePaymentService.js';
 import logger from '../../../shared/utils/logger.js';
-import { normalizeOrderInput } from '../../../shared/utils/order.utils.js';
+import { normalizeOrderInput } from '../../orders/utils/order.utils.js';
 import paymentService from './payment.service.js';
 import LogisticsQuoteService from '../../logistics/logisticsQuote.service.js';
 

@@ -5,6 +5,16 @@ import { AppError } from '../../../shared/utils/errorHandler.js';
 // Convert snake_case to camelCase function
 import { toCamelCase } from '../../../shared/utils/caseUtils.js';
 
+export const BUYER_COLUMNS = `
+  id, user_id, full_name, email, mobile_payment, whatsapp_number,
+  city, location, latitude, longitude, full_address,
+  terms_accepted, terms_accepted_at, created_at, updated_at,
+  status, refund_withdrawal_reserved_balance, refunds,
+  phone, is_verified, last_login
+`;
+
+const BUYER_COLUMNS_WITH_USER_ID = `${BUYER_COLUMNS}, user_id AS "userId"`;
+
 class Buyer {
   // Create a new buyer
   static async create({ fullName, email, mobilePayment, whatsappNumber, city, location, latitude, longitude, fullAddress, userId = null, termsAccepted = false }, externalClient = null) {
@@ -16,7 +26,7 @@ class Buyer {
         created_at, updated_at
       )
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CASE WHEN $11 = true THEN NOW() ELSE NULL END, NOW(), NOW())
-      RETURNING *
+      RETURNING ${BUYER_COLUMNS}
     `;
     const values = [
       fullName, email, mobilePayment || '', whatsappNumber || null,
@@ -42,7 +52,7 @@ class Buyer {
   // Find buyer by email
   static async findByEmail(email) {
     if (!email) return null;
-    const query = 'SELECT *, user_id AS "userId" FROM buyers WHERE LOWER(email) = $1';
+    const query = `SELECT ${BUYER_COLUMNS_WITH_USER_ID} FROM buyers WHERE LOWER(email) = $1`;
     const result = await pool.query(query, [email.toLowerCase()]);
     return result.rows.length ? this.createInstance(result.rows[0]) : null;
   }
@@ -66,7 +76,7 @@ class Buyer {
     }
 
     const query = `
-      SELECT *, user_id AS "userId" 
+      SELECT ${BUYER_COLUMNS_WITH_USER_ID}
       FROM buyers 
       WHERE mobile_payment = ANY($1) 
       LIMIT 1
@@ -81,14 +91,14 @@ class Buyer {
 
   // Find buyer by ID
   static async findById(id) {
-    const query = 'SELECT *, user_id AS "userId" FROM buyers WHERE id = $1';
+    const query = `SELECT ${BUYER_COLUMNS_WITH_USER_ID} FROM buyers WHERE id = $1`;
     const result = await pool.query(query, [id]);
     return result.rows.length ? this.createInstance(result.rows[0]) : null;
   }
 
   // Find buyer by user_id (for cross-role access)
   static async findByUserId(userId) {
-    const query = 'SELECT *, user_id AS "userId" FROM buyers WHERE user_id = $1';
+    const query = `SELECT ${BUYER_COLUMNS_WITH_USER_ID} FROM buyers WHERE user_id = $1`;
     const result = await pool.query(query, [userId]);
     return result.rows.length ? this.createInstance(result.rows[0]) : null;
   }
@@ -133,7 +143,7 @@ class Buyer {
       UPDATE buyers 
       SET ${fields.join(', ')}
       WHERE id = $${paramIndex}
-      RETURNING *
+      RETURNING ${BUYER_COLUMNS}
     `;
 
     values.push(id);
@@ -147,7 +157,7 @@ class Buyer {
       UPDATE buyers 
       SET latitude = $1, longitude = $2, full_address = $3, updated_at = NOW()
       WHERE id = $4
-      RETURNING *
+      RETURNING ${BUYER_COLUMNS}
     `;
     const result = await pool.query(query, [latitude, longitude, fullAddress, buyerId]);
     return result.rows.length ? toCamelCase(result.rows[0]) : null;

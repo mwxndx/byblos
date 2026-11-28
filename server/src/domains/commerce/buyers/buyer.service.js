@@ -1,5 +1,5 @@
 import logger from '../../../shared/utils/logger.js';
-import Buyer from './buyer.model.js';
+import Buyer, { BUYER_COLUMNS } from './buyer.model.js';
 import { signToken } from '../../../shared/utils/jwt.js';
 import User from '../../identity/users/user.model.js';
 import { pool } from '../../../infrastructure/database/database.js';
@@ -92,7 +92,7 @@ class BuyerService {
             }
 
             const buyerResult = await client.query(
-                'SELECT *, user_id AS "userId" FROM buyers WHERE user_id = $1 FOR UPDATE',
+                `SELECT ${BUYER_COLUMNS}, user_id AS "userId" FROM buyers WHERE user_id = $1 FOR UPDATE`,
                 [lockedUser.id]
             );
             let buyer = buyerResult.rows[0] ? Buyer.createInstance(buyerResult.rows[0]) : null;

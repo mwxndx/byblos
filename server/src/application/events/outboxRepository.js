@@ -2,6 +2,18 @@ import crypto from 'node:crypto';
 import logger from '../../shared/utils/logger.js';
 import { pool, withTransaction } from '../../infrastructure/database/database.js';
 
+const OUTBOX_COLUMNS = `
+    id, event_id, event_name, payload, status, attempts,
+    last_error, next_attempt_at, created_at, updated_at,
+    processed_at, delivery_attempts, last_error_type, final_failure_at
+`;
+
+const OUTBOX_EO_COLUMNS = `
+    eo.id, eo.event_id, eo.event_name, eo.payload, eo.status, eo.attempts,
+    eo.last_error, eo.next_attempt_at, eo.created_at, eo.updated_at,
+    eo.processed_at, eo.delivery_attempts, eo.last_error_type, eo.final_failure_at
+`;
+
 class EventOutboxRepository {
     static buildDurablePayload(event, payload = {}) {
         const eventId = payload.eventId || `${event}:${crypto.randomUUID()}`;
@@ -104,7 +116,7 @@ class EventOutboxRepository {
                            status IN ('pending', 'failed')
                            OR (status = 'processing' AND updated_at < NOW() - INTERVAL '5 minutes')
                        )
-                     RETURNING *`,
+                     RETURNING ${OUTBOX_COLUMNS}`,
                     [eventId]
                 );
                 return rows[0] || null;
@@ -138,7 +150,7 @@ class EventOutboxRepository {
                          updated_at = NOW()
                      FROM claimed
                      WHERE eo.id = claimed.id
-                     RETURNING eo.*`,
+                     RETURNING ${OUTBOX_EO_COLUMNS}`,
                     [limit]
                 );
                 return result.rows;

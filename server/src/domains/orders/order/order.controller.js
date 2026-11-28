@@ -12,7 +12,7 @@
 import OrderService from './OrderService.js';
 import Order from './order.model.js';
 import logger from '../../../shared/utils/logger.js';
-import { sanitizeOrder } from '../../../shared/utils/orderSanitizer.js';
+import { sanitizeOrder } from '../utils/orderSanitizer.js';
 
 
 import LogisticsEtaService from '../../logistics/logisticsEta.service.js';

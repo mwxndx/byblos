@@ -10,7 +10,7 @@ import { reportAlert } from '../../../shared/utils/alerting.js';
 import refundPolicyService from '../refunds/refundPolicy.service.js';
 import refundExecutionService from '../refunds/refundExecution.service.js';
 import FulfillmentQueueService from '../../orders/fulfillment/fulfillmentQueue.service.js';
-import { releaseOrderReservations } from '../../../shared/utils/reservationRelease.js';
+import { releaseOrderReservations } from '../../orders/utils/reservationRelease.js';
 
 export const FULFILLABLE_ORDER_STATUSES = new Set(['CREATED', 'RESERVED', 'HELD', 'PAYMENT_PENDING', 'PENDING']);
 export const PAID_TERMINAL_ORDER_STATUSES = new Set([

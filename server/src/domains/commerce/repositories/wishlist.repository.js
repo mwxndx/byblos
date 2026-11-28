@@ -63,7 +63,7 @@ export async function add(buyerId, productId) {
   const insertSql = `
     INSERT INTO wishlists (buyer_id, product_id)
     VALUES ($1, $2)
-    RETURNING *
+    RETURNING id, buyer_id, product_id, created_at
   `;
   const { rows } = await query(insertSql, [buyerId, productId]);
   return rows[0];

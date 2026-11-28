@@ -1,7 +1,7 @@
 import { pool } from '../../../infrastructure/database/database.js';
 import logger from '../../../shared/utils/logger.js';
 import { OrderStatus, OrderType } from '../../../shared/constants/enums.js';
-import Order from './order.model.js';
+import Order, { PRODUCT_ORDER_COLUMNS } from './order.model.js';
 import eventBus, { AppEvents } from '../../../application/events/eventBus.js';
 import InventoryReservationService from '../../commerce/products/inventoryReservation.service.js';
 import settlementService from '../escrow/settlement.service.js';
@@ -17,7 +17,7 @@ class OrderCancellationService {
       await client.query('BEGIN');
 
       const orderResult = await client.query(
-        'SELECT * FROM product_orders WHERE id = $1 FOR UPDATE',
+        `SELECT ${PRODUCT_ORDER_COLUMNS} FROM product_orders WHERE id = $1 FOR UPDATE`,
         [orderId]
       );
 

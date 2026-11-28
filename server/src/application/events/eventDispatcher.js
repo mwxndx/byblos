@@ -41,7 +41,8 @@ class EventDispatcher {
         let row = null;
         try {
             row = await EventOutboxRepository.claimOutboxEvent(eventId);
-        } catch {
+        } catch (err) {
+            logger.error('[EventDispatcher] Failed to claim outbox event:', { eventId, error: err?.message });
             return { completed: 0, failed: 1 };
         }
 
@@ -145,7 +146,8 @@ class EventDispatcher {
         let rows = [];
         try {
             rows = await EventOutboxRepository.claimReplayBatch(limit);
-        } catch {
+        } catch (err) {
+            logger.error('[EventDispatcher] Failed to claim replay batch:', { limit, error: err?.message });
             return { claimed: 0, completed: 0, failed: 0 };
         }
 

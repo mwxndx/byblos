@@ -1,5 +1,16 @@
 import { pool } from '../../../infrastructure/database/database.js';
 
+export const PRODUCT_COLUMNS = `
+    id, seller_id, name, description, price, image_url, images, aesthetic,
+    product_type::text AS product_type, service_locations, service_options,
+    is_digital, digital_file_path, digital_file_name, digital_file_size, digital_category,
+    track_inventory, quantity, reserved_quantity, low_stock_threshold,
+    is_custom_product, production_days, customization_prompt,
+    is_imported_product, import_days, import_note,
+    status, is_sold, sold_at,
+    created_at, updated_at
+`;
+
 const PRODUCT_UPDATABLE_FIELDS = new Set([
     'name', 'price', 'description', 'image_url', 'images', 'aesthetic',
     'status', 'sold_at', 'is_sold', 'service_options', 'service_locations',
@@ -27,7 +38,7 @@ class ProductModel {
         is_custom_product, production_days, customization_prompt,
         is_imported_product, import_days, import_note
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'available', NOW(), NOW(), $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
-      RETURNING *
+      RETURNING ${PRODUCT_COLUMNS}
     `;
 
         const values = [
@@ -111,7 +122,7 @@ class ProductModel {
         UPDATE products 
         SET ${setClause}, updated_at = NOW() 
         WHERE id = $${keys.length + 1} AND seller_id = $${keys.length + 2}
-        RETURNING *
+        RETURNING ${PRODUCT_COLUMNS}
       `;
 
         const executor = client || pool;

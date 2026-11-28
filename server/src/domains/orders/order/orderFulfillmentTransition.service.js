@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import logger from '../../../shared/utils/logger.js';
 import { OrderStatus, OrderType } from '../../../shared/constants/enums.js';
-import Order from './order.model.js';
-import { assertValidTransition } from '../../../shared/utils/OrderStatusGuard.js';
+import Order, { PRODUCT_ORDER_COLUMNS } from './order.model.js';
+import { assertValidTransition } from '../utils/OrderStatusGuard.js';
 import InventoryReservationService from '../../commerce/products/inventoryReservation.service.js';
 import escrowManager from '../escrow/EscrowManager.js';
 
@@ -47,7 +47,10 @@ class OrderFulfillmentTransitionService {
         await InventoryReservationService.commitReservedInventory(client, items);
 
         try {
-            const { rows } = await client.query('SELECT * FROM product_orders WHERE id = $1 FOR UPDATE', [order.id]);
+            const { rows } = await client.query(
+                `SELECT ${PRODUCT_ORDER_COLUMNS} FROM product_orders WHERE id = $1 FOR UPDATE`,
+                [order.id]
+            );
             const currentOrder = rows[0];
 
             await this.preparePhysicalFulfillment(currentOrder);

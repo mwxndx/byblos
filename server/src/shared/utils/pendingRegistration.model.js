@@ -1,5 +1,11 @@
 import { pool } from '../../infrastructure/database/database.js';
 
+const PENDING_REGISTRATION_COLUMNS = `
+    id, email, password_hash, role, registration_data,
+    physical_address, latitude, longitude, verification_token,
+    expires_at, terms_accepted, terms_accepted_at, created_at
+`;
+
 class PendingRegistration {
     static async create({ email, passwordHash, role, registrationData, physicalAddress, latitude, longitude, verificationToken, expiresAt, termsAccepted = false }) {
         const query = `
@@ -21,7 +27,7 @@ class PendingRegistration {
                 terms_accepted = EXCLUDED.terms_accepted,
                 terms_accepted_at = EXCLUDED.terms_accepted_at,
                 created_at = NOW()
-            RETURNING *
+            RETURNING ${PENDING_REGISTRATION_COLUMNS}
         `;
 
         const result = await pool.query(query, [
@@ -48,7 +54,8 @@ class PendingRegistration {
      */
     static async findByEmailAndToken(email, hashedToken) {
         const query = `
-            SELECT * FROM pending_registrations 
+            SELECT ${PENDING_REGISTRATION_COLUMNS}
+            FROM pending_registrations 
             WHERE LOWER(email) = $1 
             AND verification_token = $2 
             AND expires_at > NOW()
@@ -72,7 +79,7 @@ class PendingRegistration {
      * @param {string} email 
      */
     static async findByEmail(email) {
-        const query = 'SELECT * FROM pending_registrations WHERE LOWER(email) = $1';
+        const query = `SELECT ${PENDING_REGISTRATION_COLUMNS} FROM pending_registrations WHERE LOWER(email) = $1`;
         const result = await pool.query(query, [email.toLowerCase()]);
         return result.rows[0] || null;
     }

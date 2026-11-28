@@ -1,11 +1,13 @@
 import { OrderStatus, OrderType } from '../../../shared/constants/enums.js';
+import logger from '../../../shared/utils/logger.js';
 
 export const parseOrderMetadata = (metadata) => {
   if (!metadata) return {};
   if (typeof metadata === 'object') return metadata;
   try {
     return JSON.parse(metadata);
-  } catch {
+  } catch (err) {
+    logger.debug('[OrderPredicates] Failed to parse order metadata JSON:', err?.message);
     return {};
   }
 };
@@ -66,8 +68,8 @@ export const hasBuyerDoorDelivery = (order) => {
 export const generateOrderNumber = async (client) => {
   try {
     await client.query("CREATE SEQUENCE IF NOT EXISTS order_number_seq START WITH 100001");
-  } catch {
-    // Ignored
+  } catch (err) {
+    logger.debug('[OrderPredicates] order_number_seq creation skipped:', err?.message);
   }
   const res = await client.query("SELECT nextval('order_number_seq') as seq");
   const seq = res.rows[0].seq;

@@ -9,7 +9,6 @@ import * as publicOrderStatusRepository from '../../domains/orders/repositories/
 import { sanitizePublicProduct, sanitizePublicSeller } from '../../shared/utils/sanitize.js';
 import { signAutoLoginToken } from '../../shared/utils/jwt.js';
 import { timingSafeEqualString } from '../../shared/utils/crypto.utils.js';
-import { pool } from '../../infrastructure/database/database.js';
 
 const PUBLIC_PAYMENT_STATUS_SYNC_INTERVAL_MS = 5000;
 const PAYMENT_SUCCESS_STATUSES = new Set(['completed', 'success', 'paid']);
@@ -469,39 +468,18 @@ export const getOrderStatus = async (req, res) => {
     const clientToken = req.query.client_checkout_token || req.query.clientCheckoutToken;
     const paid = ['completed', 'success', 'paid'].includes(String(order.payment_status || '').toLowerCase());
     if (clientToken && paid && order.order_number) {
-      const { rows } = await pool.query(
-        `SELECT u.id AS user_id, b.id AS buyer_id, po.id AS order_id, po.buyer_id AS current_buyer_id
-           FROM product_orders po
-           LEFT JOIN buyers b ON (b.id = po.buyer_id OR LOWER(b.email) = LOWER(po.buyer_email))
-           LEFT JOIN users u ON u.id = b.user_id
-          WHERE po.order_number = $1
-            AND po.client_checkout_token = $2
-            AND u.is_verified = true
-          ORDER BY (po.buyer_id = b.id) DESC, b.id DESC NULLS LAST
-          LIMIT 1`,
-        [order.order_number, clientToken]
+      const buyerMatch = await publicOrderStatusRepository.findAndAttachVerifiedBuyerForAutoLogin(
+        order.order_number,
+        clientToken
       );
-      if (rows[0]?.user_id && rows[0]?.buyer_id) {
-        if (!rows[0].current_buyer_id) {
-          await pool.query(
-            `UPDATE product_orders SET buyer_id = $1 WHERE id = $2 AND buyer_id IS NULL`,
-            [rows[0].buyer_id, rows[0].order_id]
-          );
-        }
-        autoLoginToken = signAutoLoginToken(rows[0].user_id, 'buyer', 'payment_success');
+      if (buyerMatch?.user_id && buyerMatch?.buyer_id) {
+        autoLoginToken = signAutoLoginToken(buyerMatch.user_id, 'buyer', 'payment_success');
       }
     }
 
     let digitalDownloads = null;
     if (clientToken && paid && timingSafeEqualString(order.client_checkout_token, clientToken)) {
-      const { rows: digRows } = await pool.query(
-        `SELECT oi.product_id, p.name, p.digital_file_name
-           FROM order_items oi
-           JOIN products p ON oi.product_id = p.id
-          WHERE oi.order_id = $1
-            AND (p.product_type = 'digital' OR p.is_digital = true)`,
-        [order.id]
-      );
+      const digRows = await publicOrderStatusRepository.findDigitalOrderItems(order.id);
       if (digRows.length > 0) {
         digitalDownloads = digRows.map((d) => ({
           productId: d.product_id,
@@ -626,14 +604,7 @@ export function createCancelPendingPublicOrder({
 
     // Also mark payment row as failed if it was pending
     if (order.payment_id) {
-      await pool.query(
-        `UPDATE payments
-            SET status = 'failed'::payment_status,
-                metadata = COALESCE(metadata, '{}'::jsonb) || '{"cancelled_by_buyer": true, "cancellation_reason": "prompt_timeout"}'::jsonb,
-                updated_at = NOW()
-          WHERE id = $1 AND status = 'pending'::payment_status`,
-        [order.payment_id]
-      );
+      await publicOrderStatusRepository.markPendingPaymentCancelledByBuyer(order.payment_id);
     }
 
     return res.status(200).json({

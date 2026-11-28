@@ -1,6 +1,13 @@
 import { pool } from '../../../infrastructure/database/database.js';
 import { normalizePaymentPurpose } from './paymentPurpose.policy.js';
 
+export const PAYMENT_COLUMNS = `
+  id, invoice_id, amount, currency, status, payment_method,
+  mobile_payment, whatsapp_number, email, metadata,
+  provider_reference, api_ref, mpesa_receipt, raw_response,
+  created_at, updated_at, order_id
+`;
+
 const PAYMENT_UPDATABLE_FIELDS = new Set([
   'status', 'metadata', 'provider_reference', 'api_ref',
   'mpesa_receipt', 'raw_response', 'updated_at'
@@ -25,7 +32,7 @@ class Payment {
     const query = `
       INSERT INTO payments (${fields.join(', ')})
       VALUES (${placeholders})
-      RETURNING *
+      RETURNING ${PAYMENT_COLUMNS}
     `;
     const values = fields.map(f => typeof data[f] === 'object' && data[f] !== null ? JSON.stringify(data[f]) : data[f]);
 
@@ -82,7 +89,7 @@ class Payment {
             metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
             updated_at = NOW()
         WHERE invoice_id = $3
-        RETURNING *
+        RETURNING ${PAYMENT_COLUMNS}
       `;
       values = [status, typeof metadata === 'string' ? metadata : JSON.stringify(metadata), invoiceId];
     } else {
@@ -91,7 +98,7 @@ class Payment {
         SET status = $1::payment_status, 
             updated_at = NOW()
         WHERE invoice_id = $2
-        RETURNING *
+        RETURNING ${PAYMENT_COLUMNS}
       `;
       values = [status, invoiceId];
     }
@@ -119,7 +126,7 @@ class Payment {
       UPDATE payments 
       SET ${setClause}, updated_at = NOW()
       WHERE id = $${values.length}
-      RETURNING *
+      RETURNING ${PAYMENT_COLUMNS}
     `;
 
     const executor = client || pool;

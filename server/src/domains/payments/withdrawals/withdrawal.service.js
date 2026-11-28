@@ -31,6 +31,21 @@ const AMBIGUOUS_PAYOUT_ERROR_CODES = new Set([
     'ECONNABORTED'
 ]);
 
+const PAYOUT_ATTEMPT_COLUMNS = `
+    id, withdrawal_request_id, seller_id, idempotency_key,
+    provider_reference, status, attempts, request_payload,
+    response_payload, error_payload, last_attempt_at,
+    created_at, updated_at, creator_id, buyer_id
+`;
+
+const WITHDRAWAL_REQUEST_COLUMNS = `
+    id, seller_id, amount, mpesa_number, mpesa_name, status,
+    provider_reference, mpesa_receipt, raw_response, metadata,
+    api_call_pending, idempotency_key, processed_at, processed_by,
+    created_at, updated_at, retry_started_at, retry_worker_id,
+    creator_id, buyer_id
+`;
+
 function isAmbiguousPayoutProviderError(error) {
     const status = error?.statusCode || error?.response?.status;
     if (AMBIGUOUS_PAYOUT_ERROR_CODES.has(error?.code)) return true;
@@ -178,7 +193,7 @@ class WithdrawalService {
             await client.query('BEGIN');
 
             const { rows: existingRows } = await client.query(
-                `SELECT *
+                `SELECT ${PAYOUT_ATTEMPT_COLUMNS}
                  FROM payout_provider_attempts
                  WHERE withdrawal_request_id = $1
                  FOR UPDATE`,
@@ -849,7 +864,7 @@ class WithdrawalService {
 
                 // 2. Lock withdrawal request row SECOND
                 const { rows: [currentRequest] } = await client.query(
-                    `SELECT *
+                    `SELECT ${WITHDRAWAL_REQUEST_COLUMNS}
                      FROM withdrawal_requests
                      WHERE id = $1
                      FOR UPDATE`,

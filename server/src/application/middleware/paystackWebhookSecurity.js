@@ -182,8 +182,8 @@ export const requirePaystackWebhookHmac = async (req, res, next) => {
     try {
         const { getRedisClient } = await import('../../shared/config/redis.js');
         redisClient = getRedisClient();
-    } catch {
-        // Fallback: Redis is optional for webhook replay protection
+    } catch (err) {
+        logger.debug('[PAYSTACK-WEBHOOK] Redis client unavailable; falling back to DB dedupe:', err?.message);
         redisClient = null;
     }
 

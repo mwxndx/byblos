@@ -1,6 +1,6 @@
 import { DIGITAL_CATEGORIES, detectDigitalCategory } from '../../../application/middleware/digitalUpload.js';
 import path from 'node:path';
-import ProductModel from './product.model.js';
+import ProductModel, { PRODUCT_COLUMNS } from './product.model.js';
 import logger from '../../../shared/utils/logger.js';
 import { pool } from '../../../infrastructure/database/database.js';
 import cacheService from '../../../shared/utils/cache.service.js';
@@ -178,7 +178,7 @@ class ProductService {
             soldAt: p.sold_at || null, // Map snake_case DB to expected camelCase response if needed? 
             // Controller mapped `soldAt: p.soldAt || null`.
             // DB returns snake_case usually unless aliased.
-            // Model `findBySellerId` returns `SELECT *`.
+            // Model `findBySellerId` returns explicit PRODUCT_COLUMNS.
             // Keep consistency with DB fields internally, map at Service exit or Controller?
             // Service should return Domain Objects.
             // Controller does formatting.
@@ -330,7 +330,7 @@ class ProductService {
                 UPDATE products 
                 SET ${updateFields.join(', ')}, updated_at = NOW()
                 WHERE id = $${paramCount}
-                RETURNING *
+                RETURNING ${PRODUCT_COLUMNS}
             `;
 
             const result = await client.query(query, values);

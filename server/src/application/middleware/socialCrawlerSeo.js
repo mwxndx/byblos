@@ -1,4 +1,5 @@
 import { pool } from '../../infrastructure/database/database.js';
+import logger from '../../shared/utils/logger.js';
 
 // Social bot User-Agent detection pattern
 const SOCIAL_BOT_PATTERN = /(WhatsApp|facebookexternalhit|Twitterbot|LinkedInBot|TelegramBot|Discordbot|SkypeUriPreview|Slackbot-LinkExpanding)/i;
@@ -81,7 +82,8 @@ export async function handleSocialCrawlerSeo(req, res, next) {
 
         res.header('Content-Type', 'text/html; charset=utf-8');
         return res.send(html);
-    } catch {
+    } catch (err) {
+        logger.debug('[SocialCrawlerSEO] Falling back to SPA response:', err?.message);
         return next();
     }
 }

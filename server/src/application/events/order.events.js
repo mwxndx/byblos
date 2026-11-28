@@ -49,7 +49,8 @@ async function orderUserIds(order, items = []) {
     try {
         const { order: n } = await loadNormalizedOrder(order, items);
         return { buyerUserId: n?.buyer?.userId || null, sellerUserId: n?.seller?.userId || null, orderNumber: n?.orderNumber || null };
-    } catch {
+    } catch (err) {
+        logger.debug('[OrderEvents] Skipping user ID lookup:', err?.message);
         return { buyerUserId: null, sellerUserId: null, orderNumber: null };
     }
 }

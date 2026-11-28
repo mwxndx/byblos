@@ -11,6 +11,8 @@ import { pool } from '../../../infrastructure/database/database.js';
 import logger from '../../../shared/utils/logger.js';
 import eventBus, { AppEvents } from '../../../application/events/eventBus.js';
 import CorePaymentService from './CorePaymentService.js';
+import { PAYMENT_COLUMNS } from './payment.model.js';
+import { PRODUCT_ORDER_COLUMNS } from '../../orders/order/order.model.js';
 import {
   handlePaidOrderTransition,
   handleFailedOrderTransition
@@ -58,7 +60,7 @@ class PaymentFulfillmentFacade {
       // If not found by reference, probe by orderId if provided
       if (!paymentRecord && orderId) {
         const paymentRes = await activeClient.query(
-          `SELECT * FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+          `SELECT ${PAYMENT_COLUMNS} FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1 FOR UPDATE`,
           [orderId]
         );
         paymentRecord = paymentRes.rows[0] || null;
@@ -81,7 +83,7 @@ class PaymentFulfillmentFacade {
 
       // 2. Lock and retrieve order
       const orderRes = await activeClient.query(
-        `SELECT * FROM product_orders WHERE id = $1 FOR UPDATE`,
+        `SELECT ${PRODUCT_ORDER_COLUMNS} FROM product_orders WHERE id = $1 FOR UPDATE`,
         [resolvedOrderId]
       );
       const order = orderRes.rows[0];
@@ -149,7 +151,7 @@ class PaymentFulfillmentFacade {
          SET status = 'completed',
              updated_at = NOW()
          WHERE id = $1
-         RETURNING *`,
+         RETURNING ${PAYMENT_COLUMNS}`,
         [paymentRecord.id]
       );
 
@@ -201,7 +203,9 @@ class PaymentFulfillmentFacade {
       if (shouldManageTransaction) {
         try {
           await activeClient.query('ROLLBACK');
-        } catch {}
+        } catch (rollbackErr) {
+          logger.error('[PaymentFulfillmentFacade] Transaction rollback failed:', rollbackErr);
+        }
       }
       logger.error('[PaymentFulfillmentFacade] Error completing payment:', err);
       throw err;
@@ -235,7 +239,7 @@ class PaymentFulfillmentFacade {
 
       if (!paymentRecord && orderId) {
         const paymentRes = await activeClient.query(
-          `SELECT * FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+          `SELECT ${PAYMENT_COLUMNS} FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1 FOR UPDATE`,
           [orderId]
         );
         paymentRecord = paymentRes.rows[0] || null;
@@ -278,7 +282,11 @@ class PaymentFulfillmentFacade {
       return { success: true, status: 'FAILED', orderId: resolvedOrderId };
     } catch (err) {
       if (shouldManageTransaction) {
-        try { await activeClient.query('ROLLBACK'); } catch {}
+        try {
+          await activeClient.query('ROLLBACK');
+        } catch (rollbackErr) {
+          logger.error('[PaymentFulfillmentFacade] Failure-path rollback failed:', rollbackErr);
+        }
       }
       throw err;
     } finally {

@@ -28,7 +28,8 @@ function parseItems(items) {
     try {
         const parsed = JSON.parse(items);
         return Array.isArray(parsed) ? parsed : [];
-    } catch {
+    } catch (err) {
+        logger.debug('[LogisticsEvents] Failed to parse items JSON:', err?.message);
         return [];
     }
 }

@@ -37,7 +37,9 @@ class RecipientDelivery {
                 return { skipped: true };
             }
         } catch (error) {
-            await client.query('ROLLBACK').catch(() => {});
+            await client.query('ROLLBACK').catch((rollbackErr) => {
+                logger.warn('[EventBus] Recipient delivery rollback failed:', rollbackErr?.message);
+            });
             throw error;
         } finally {
             client.release();

@@ -3,7 +3,7 @@ import Buyer from './buyer.model.js';
 
 import { AppError } from '../../../shared/utils/errorHandler.js';
 import { sanitizeBuyer, sanitizeWithdrawalRequest } from '../../../shared/utils/sanitize.js';
-import { sanitizeOrder } from '../../../shared/utils/orderSanitizer.js';
+import { sanitizeOrder } from '../../orders/utils/orderSanitizer.js';
 import logger from '../../../shared/utils/logger.js';
 import AuthService from '../../identity/auth/auth.service.js';
 import { setAuthCookie, setRefreshTokenCookie } from '../../../shared/utils/cookie.utils.js';

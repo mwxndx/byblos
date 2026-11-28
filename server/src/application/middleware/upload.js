@@ -1,11 +1,7 @@
 import multer from 'multer';
-import path, { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import fs from 'node:fs';
 import logger from '../../shared/utils/logger.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 // Ensure upload and temp directories exist
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -15,8 +11,8 @@ const tempDir = path.join(process.cwd(), 'temp');
 try {
   fs.mkdirSync(uploadsDir, { recursive: true });
   fs.mkdirSync(tempDir, { recursive: true });
-} catch {
-  // directory exists or permission handled
+} catch (err) {
+  logger.warn('[Upload] Directory initialization warning:', err?.message);
 }
 
 // Configure memory storage to handle file buffers

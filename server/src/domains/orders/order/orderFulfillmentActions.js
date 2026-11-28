@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import paymentService from '../../payments/payments/payment.service.js';
 import OrderHubDropoffService from './orderHubDropoff.service.js';
 import OrderService from './OrderService.js';
-import { sanitizeOrder } from '../../../shared/utils/orderSanitizer.js';
+import { sanitizeOrder } from '../utils/orderSanitizer.js';
 import { timingSafeEqualString } from '../../../shared/utils/crypto.utils.js';
 
 export function safeTokenCompare(a, b) {

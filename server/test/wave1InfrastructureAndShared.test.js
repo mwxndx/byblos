@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import {
   createPaystackHttpClient,
@@ -7,6 +8,8 @@ import {
   toPaystackSubunit,
   fromPaystackSubunit,
 } from '../src/infrastructure/providers/paystackHttpBase.js';
+import PaystackProviderClient from '../src/infrastructure/providers/PaystackProviderClient.js';
+import PaystackTransferClient from '../src/infrastructure/providers/PaystackTransferClient.js';
 import * as paginationUtils from '../src/shared/utils/pagination.utils.js';
 
 describe('Wave 1: Infrastructure & Shared Utilities', () => {
@@ -38,6 +41,28 @@ describe('Wave 1: Infrastructure & Shared Utilities', () => {
       limit: 100,
       offset: 100,
     });
+  });
+
+  it('PaystackProviderClient and PaystackTransferClient normalize Kenyan phones via shared helper', () => {
+    const payin = new PaystackProviderClient();
+    const payout = new PaystackTransferClient();
+
+    assert.equal(payin.normalizePhoneForCharge('0712345678'), '+254712345678');
+    assert.equal(payin.normalizePhoneForCharge('712345678'), '+254712345678');
+    assert.throws(() => payin.normalizePhoneForCharge('12345'), /Invalid Kenyan phone number/i);
+
+    assert.equal(payout.normalizePhoneForTransfer('+254712345678'), '0712345678');
+    assert.equal(payout.normalizePhoneForTransfer('712345678'), '0712345678');
+    assert.throws(() => payout.normalizePhoneForTransfer('12345'), /Invalid Kenyan phone number/i);
+  });
+
+  it('pendingRegistration.model.js uses explicit column projections without SELECT * or RETURNING *', () => {
+    const src = fs.readFileSync(
+      new URL('../src/shared/utils/pendingRegistration.model.js', import.meta.url),
+      'utf8'
+    );
+    assert.equal(/SELECT\s+\*/i.test(src), false);
+    assert.equal(/RETURNING\s+\*/i.test(src), false);
   });
 });
 

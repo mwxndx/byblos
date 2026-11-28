@@ -75,8 +75,13 @@ class LedgerAnchorClient {
         try {
             // If file already exists with read-only attributes, temporarily grant write access to overwrite
             await fs.chmod(filePath, 0o666);
-        } catch {
-            // File does not exist yet
+        } catch (err) {
+            if (err?.code !== 'ENOENT') {
+                logger.warn('[LedgerAnchorClient] Failed to prepare existing local archive permissions', {
+                    path: filePath,
+                    error: err?.message
+                });
+            }
         }
 
         // Write file and set permissions to read-only (simulated local WORM)

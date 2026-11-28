@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import tokenBlacklist, { registerGraceInvalidator } from '../../domains/identity/tokens/tokenBlacklist.service.js';
 import CacheService from './cache.service.js';
+import logger from './logger.js';
 
 // In-memory fallback map for RFC 6819 grace period when Redis is unavailable
 const _refreshGraceMemory = new Map();
@@ -12,8 +13,12 @@ export const clearRefreshGrace = (token) => {
     const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
     const graceKey = `refresh_grace:${tokenHash}`;
     _refreshGraceMemory.delete(graceKey);
-    CacheService.delete(graceKey).catch(() => {});
-  } catch {}
+    CacheService.delete(graceKey).catch((err) => {
+      logger.debug('[RefreshToken] Failed to clear grace cache key:', err?.message);
+    });
+  } catch (err) {
+    logger.debug('[RefreshToken] Failed to compute grace key:', err?.message);
+  }
 };
 
 registerGraceInvalidator((token, reason) => {
@@ -256,7 +261,9 @@ export const refreshAccessToken = async (refreshToken) => {
   // Cache in RFC 6819 grace period cache (30 seconds)
   try {
     await CacheService.set(graceKey, { data: result }, REFRESH_GRACE_WINDOW_SECONDS);
-  } catch {}
+  } catch (err) {
+    logger.warn('[RefreshToken] Failed to persist grace period entry in Redis; using memory fallback:', err?.message);
+  }
   _refreshGraceMemory.set(graceKey, {
     data: result,
     expiresAt: Date.now() + REFRESH_GRACE_WINDOW_SECONDS * 1000
