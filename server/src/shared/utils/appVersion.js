@@ -103,8 +103,8 @@ export function getAppVersionPolicy() {
   const fileVersion = readVersionJson() || readGradleBuildVersion();
 
   // Baseline fallbacks
-  const defaultCode = 90;
-  const defaultName = '1.0.90';
+  const defaultCode = 91;
+  const defaultName = '1.0.91';
 
   const latestAndroidVersionCode =
     runtimeLatestCode ?? envLatestCode ?? fileVersion?.versionCode ?? defaultCode;
@@ -128,9 +128,9 @@ export function getAppVersionPolicy() {
     storeUrl,
     webStoreUrl,
     releaseNotes: [
-      'Rewrote all dashboards (Buyer, Creator, Seller, Mzigo, Marketing) with consistent semantic design tokens, 100dvh safe-area layouts, and mobile PWA polish.',
-      'Cleaned the backend Wave 1 layer — extracted shared Paystack HTTP plumbing, unified pagination helpers, and removed dead utility code.',
-      'Hardened the backend with infrastructure improvements including centralized amount-conversion, consolidated retry logic, and stricter image-upload validation.'
+      'Rewrote all seller and creator dashboards with clean semantic tokens, 100dvh mobile layouts, and safe-area insets for a pixel-perfect PWA experience across all screen sizes.',
+      'Cleaned and deduplicated backend infrastructure — Paystack HTTP client, pagination helpers, and image storage — eliminating redundant code paths and strengthening payment amount validation.',
+      'Hardened the Mzigo logistics and Marketing dashboards with semantic color tokens, proper main landmarks, and safe-area-aware bottom padding.'
     ]
   };
 }
