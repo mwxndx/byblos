@@ -32,6 +32,13 @@ describe('Cold Launch & Splash Screen Verification (Android & iOS PWA)', () => {
       expect(content).toContain('@drawable/splash_icon');
     });
 
+    it('provides distinct light (black logo) and dark (white logo) splash_icon drawables', () => {
+      const lightIconPath = path.join(rootDir, 'android/app/src/main/res/drawable/splash_icon.png');
+      const darkIconPath = path.join(rootDir, 'android/app/src/main/res/drawable-night/splash_icon.png');
+      expect(fs.existsSync(lightIconPath)).toBe(true);
+      expect(fs.existsSync(darkIconPath)).toBe(true);
+    });
+
     it('ensures no legacy stretched splash.png files exist to prevent qualifier shadowing of splash.xml', () => {
       const resDir = path.join(rootDir, 'android/app/src/main/res');
       const findSplashPngs = (dir: string): string[] => {

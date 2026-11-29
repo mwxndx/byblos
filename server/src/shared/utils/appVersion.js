@@ -103,8 +103,8 @@ export function getAppVersionPolicy() {
   const fileVersion = readVersionJson() || readGradleBuildVersion();
 
   // Baseline fallbacks
-  const defaultCode = 92;
-  const defaultName = '1.0.92';
+  const defaultCode = 93;
+  const defaultName = '1.0.93';
 
   const latestAndroidVersionCode =
     runtimeLatestCode ?? envLatestCode ?? fileVersion?.versionCode ?? defaultCode;
@@ -128,9 +128,9 @@ export function getAppVersionPolicy() {
     storeUrl,
     webStoreUrl,
     releaseNotes: [
-      'Redesigned Seller, Buyer, Creator, Logistics, Marketing, and Admin dashboards with unified semantic tokens and dynamic viewport layouts.',
-      'Refined the mobile bottom navigation bar and safe-area spacing for iPhone SE/6s and Face ID devices.',
-      'Hardened backend payment, order, event-outbox, and identity services with explicit column projections and structured error logging.'
+      'Eliminated the duplicate Android splash screen and matched the light/dark launch logo to the active theme.',
+      'Fixed cold-start session restoration in native and PWA shells so returning users land directly on their dashboard without a landing-page flash.',
+      'Improved product image viewer sizing on Android and removed excess bottom spacing on shop pages when the bag is empty.'
     ]
   };
 }

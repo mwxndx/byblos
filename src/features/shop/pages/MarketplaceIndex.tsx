@@ -140,7 +140,14 @@ const IndexPage = () => {
         <img
           src="/byblos-mark-dark.png"
           alt="Byblos"
-          className="h-[187px] w-[187px] object-contain"
+          className="hidden dark:block h-[187px] w-[187px] object-contain"
+          width={187}
+          height={187}
+        />
+        <img
+          src="/byblos-mark-light.png"
+          alt="Byblos"
+          className="block dark:hidden h-[187px] w-[187px] object-contain"
           width={187}
           height={187}
         />

@@ -3,7 +3,7 @@ import type { NavigateFunction } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { authStateManager } from '@/infrastructure/auth/authState';
 import { storage } from '@/infrastructure/storage/storage';
-import { isNativeApp } from '@/infrastructure/navigation/mobileApp';
+import { isAppInstalled, isNativeApp } from '@/infrastructure/navigation/mobileApp';
 import {
   AUTH_REVALIDATION_TTL_MS,
   getDashboardPath,
@@ -87,12 +87,14 @@ export function useAuthRevalidation({
     }
 
     if (!currentRole || isPublicRoute(pathname)) {
-      setIsLoading(false);
-      // Do NOT call setInitializing(false) here on a public/root path.
-      // The async cold-start effect (below) will call setInitializing(false)
-      // once it has definitively determined whether a stored session exists.
-      // Calling it here would show the login screen before the restore check finishes.
-      if (!isNativeApp() || (pathname !== '/' && pathname !== '')) {
+      // Do NOT clear isLoading or initializing on "/" inside a native app or
+      // standalone PWA. The async cold-start restore effect (below) will ungate
+      // rendering once it has checked whether a stored session exists; clearing
+      // them here would flash the landing page before restore navigation runs.
+      const isColdStartRootRestore =
+        (isNativeApp() || isAppInstalled()) && (pathname === '/' || pathname === '');
+      if (!isColdStartRootRestore) {
+        setIsLoading(false);
         setInitializing(false);
       }
       return;
@@ -231,7 +233,10 @@ export function useAuthRevalidation({
         }
       }
       if (!activeRole || cancelled) {
-        if (!cancelled) setInitializing(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          setInitializing(false);
+        }
         return;
       }
 
@@ -299,6 +304,7 @@ export function useAuthRevalidation({
     })();
     // Safety fallback: ensure initializing is ungated after 3 seconds max
     const safetyTimer = setTimeout(() => {
+      setIsLoading(false);
       setInitializing(false);
     }, 3000);
 

@@ -134,7 +134,18 @@ describe('MarketplaceIndex (Simplified Landing Page with Doodles)', () => {
     );
 
     // Boot splash should be present
-    expect(screen.getByTestId('seamless-boot-splash')).toBeInTheDocument();
+    const bootSplash = screen.getByTestId('seamless-boot-splash');
+    expect(bootSplash).toBeInTheDocument();
+    // Light theme uses black logo (/byblos-mark-light.png), dark theme uses white logo (/byblos-mark-dark.png)
+    const logos = bootSplash.querySelectorAll('img');
+    const lightThemeLogo = Array.from(logos).find((img) => img.getAttribute('src') === '/byblos-mark-light.png');
+    const darkThemeLogo = Array.from(logos).find((img) => img.getAttribute('src') === '/byblos-mark-dark.png');
+    expect(lightThemeLogo).toBeDefined();
+    expect(lightThemeLogo?.className).toContain('block');
+    expect(lightThemeLogo?.className).toContain('dark:hidden');
+    expect(darkThemeLogo).toBeDefined();
+    expect(darkThemeLogo?.className).toContain('hidden');
+    expect(darkThemeLogo?.className).toContain('dark:block');
     // Action buttons must NOT be rendered (preventing the landing page flash!)
     expect(screen.queryByRole('link', { name: /view brands/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /add brand/i })).not.toBeInTheDocument();
