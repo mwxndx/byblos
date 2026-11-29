@@ -108,11 +108,11 @@ describe('ShopProductCard', () => {
 
     const viewerImg = screen.getByAltText(/Byblos Silk Shirt - image 1/i);
     expect(viewerImg).toHaveAttribute('decoding', 'async');
-    expect(viewerImg).toHaveClass('object-contain', 'max-h-[85dvh]', 'w-auto', 'h-auto');
+    expect(viewerImg).toHaveClass('object-contain', 'w-full', 'h-auto', 'max-h-[80vh]', 'max-h-[80dvh]');
 
     // Compact borderless dialog (no black border, no exit animation flash) with close button inside
-    expect(dialog).not.toHaveClass('inset-0');
-    expect(dialog).toHaveClass('border-0', 'bg-transparent', 'p-0', 'animate-none');
+    expect(dialog).not.toHaveClass('inset-0', 'w-fit');
+    expect(dialog).toHaveClass('w-[92vw]', 'max-w-[92vw]', 'sm:max-w-xl', 'border-0', 'bg-transparent', 'p-0', 'animate-none');
     expect(dialog).not.toHaveClass('zoom-out-95');
 
     // Backdrop has no blur

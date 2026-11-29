@@ -3,16 +3,37 @@ import { Button } from '@/shared/ui/button';
 import { Loader2, Store, Package, ExternalLink, Sparkles, AlertCircle } from '@/shared/ui/icons';
 import { cn, getImageUrl } from '@/shared/utils/formatting';
 import { AppHeader } from '@/shared/ui/AppHeader';
-import { BagProvider } from '@/features/shop/bag/BagContext';
+import { BagProvider, useBag } from '@/features/shop/bag/BagContext';
 import { BagSheet } from '@/features/shop/components/BagSheet';
 import { ShopBagProductCard } from '@/features/shop/components/ShopBagProductCard';
 import type { Product, Seller } from '@/shared/types';
-import { isAesthetic } from '../utils/shopPage.shared';
+import { getShopMainBottomPaddingClass, isAesthetic } from '../utils/shopPage.shared';
 import { SEOHead, buildStoreSchema, buildBreadcrumbSchema } from '@/shared/seo';
 import { ShopHero } from '../components/ShopHero';
 import { useShopPage } from './useShopPage';
 import { isNativeApp } from '@/infrastructure/navigation/mobileApp';
 import { getShopUrl } from '@/shared/utils/shopLinks';
+import type { ReactNode } from 'react';
+
+const ShopMainContainer = ({
+  isCreatorPreview,
+  children,
+}: {
+  isCreatorPreview: boolean;
+  children: ReactNode;
+}) => {
+  const { items } = useBag();
+  return (
+    <main
+      className={cn(
+        'max-w-[1920px] mx-auto px-3 sm:px-6 pt-2 sm:pt-4 lg:px-8',
+        getShopMainBottomPaddingClass(isCreatorPreview, items.length)
+      )}
+    >
+      {children}
+    </main>
+  );
+};
 
 const ShopPage = () => {
   const { shopName: routeShopName } = useParams<{ shopName: string }>();
@@ -172,14 +193,7 @@ const ShopPage = () => {
         sellerInitials={sellerInitials}
       />
       {/* Products */}
-      <main
-        className={cn(
-          "max-w-[1920px] mx-auto px-3 sm:px-6 pt-2 sm:pt-4 lg:px-8",
-          isCreatorPreview
-            ? "pb-6 sm:pb-8"
-            : "pb-[calc(6rem+var(--sab,env(safe-area-inset-bottom,0px)))]"
-        )}
-      >
+      <ShopMainContainer isCreatorPreview={isCreatorPreview}>
         <div className="mb-8">
           <div className="relative max-w-md mx-auto">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -292,7 +306,7 @@ const ShopPage = () => {
           </div>
         )}
 
-      </main>
+      </ShopMainContainer>
     </div>
     {!isCreatorPreview && <BagSheet />}
     </BagProvider>

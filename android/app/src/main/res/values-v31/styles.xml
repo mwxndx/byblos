@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ (API 31+) native splash screen theme -->
+    <!-- Android 12+ (API 31+) native splash screen theme.
+         android:windowBackground is intentionally absent — on API 31+ the OS splash
+         API owns the transition; a windowBackground drawable creates a second visible
+         splash before the WebView paints. The OS splash uses windowSplashScreenAnimatedIcon
+         (sized by Android to 1/3 screen height in a circle) on the
+         windowSplashScreenBackground colour. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/byblos_launch_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:windowBackground">@drawable/splash</item>
     </style>
 </resources>

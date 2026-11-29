@@ -260,14 +260,14 @@ export function ShopProductCard({
               setShowImages(false);
             }}
             aria-label={`${product.name} images`}
-            className="w-fit max-w-[92vw] sm:max-w-xl max-h-[85dvh] p-0 gap-0 border-0 bg-transparent shadow-none overflow-hidden select-none"
+            className="w-[92vw] max-w-[92vw] sm:max-w-xl max-h-[85vh] max-h-[85dvh] p-0 gap-0 border-0 bg-transparent shadow-none overflow-hidden select-none"
           >
             <DialogTitle className="sr-only">{product.name} images</DialogTitle>
             <DialogDescription className="sr-only">
               Preview images for {product.name}
             </DialogDescription>
 
-            <div className="relative flex items-center justify-center overflow-hidden rounded-xl">
+            <div className="relative w-full flex items-center justify-center overflow-hidden rounded-xl">
               {/* Close button inside the image */}
               <button
                 type="button"
@@ -282,7 +282,7 @@ export function ShopProductCard({
                 <img
                   src={productImages[activeImageIndex]}
                   alt={`${product.name} - image ${activeImageIndex + 1}`}
-                  className="w-auto h-auto max-w-full max-h-[85dvh] object-contain select-none rounded-xl shadow-2xl"
+                  className="w-full h-auto max-h-[80vh] max-h-[80dvh] object-contain select-none rounded-xl shadow-2xl"
                   decoding="async"
                   onContextMenu={(e) => e.preventDefault()}
                 />

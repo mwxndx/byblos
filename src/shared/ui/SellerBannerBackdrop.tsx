@@ -46,3 +46,4 @@ export function SellerBannerBackdrop({ bannerUrl, alt = 'Shop banner' }: Readonl
     </div>
   );
 }
+

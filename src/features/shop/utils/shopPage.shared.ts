@@ -45,3 +45,15 @@ export interface ShopSeller extends Omit<Seller, 'bannerUrl'> {
   isCreatorMarketplaceEnabled?: boolean;
 }
 
+export function getShopMainBottomPaddingClass(
+  isCreatorPreview: boolean,
+  bagItemCount: number
+): string {
+  if (isCreatorPreview) {
+    return 'pb-6 sm:pb-8';
+  }
+  return bagItemCount > 0
+    ? 'pb-[calc(6rem+var(--sab,env(safe-area-inset-bottom,0px)))]'
+    : 'pb-[calc(1.5rem+var(--sab,env(safe-area-inset-bottom,0px)))]';
+}
+
