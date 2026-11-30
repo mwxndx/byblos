@@ -198,6 +198,11 @@
       display: none !important;
       background-color: #000000 !important;
     }
+    html.native-app .prerender-fallback,
+    html.capacitor-native .prerender-fallback,
+    html.pwa-standalone .prerender-fallback {
+      display: none !important;
+    }
 
     @media (display-mode: standalone) {
       #initial-splash {
@@ -207,6 +212,9 @@
         display: block !important;
       }
       #initial-splash .splash-logo-light {
+        display: none !important;
+      }
+      .prerender-fallback {
         display: none !important;
       }
     }

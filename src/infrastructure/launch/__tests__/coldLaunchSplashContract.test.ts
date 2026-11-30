@@ -129,6 +129,13 @@ describe('Cold Launch & Splash Screen Verification (Android & iOS PWA)', () => {
       expect(indexHtmlContent).toMatch(/@media \(display-mode: standalone\)\s*\{\s*#initial-splash\s*\{\s*background-color:\s*#000000 !important;/);
     });
 
+    it('hides .prerender-fallback in native apps and standalone PWAs to prevent SEO landing page flash', () => {
+      expect(indexHtmlContent).toMatch(/html\.native-app\s+\.prerender-fallback/);
+      expect(indexHtmlContent).toMatch(/html\.capacitor-native\s+\.prerender-fallback/);
+      expect(indexHtmlContent).toMatch(/html\.pwa-standalone\s+\.prerender-fallback/);
+      expect(indexHtmlContent).toMatch(/@media\s*\(display-mode:\s*standalone\)[\s\S]*?\.prerender-fallback\s*\{\s*display:\s*none\s*!important;/);
+    });
+
     it('allows standard browser tabs in light theme to use harmonious cream background (#f5f4f0)', () => {
       expect(indexHtmlContent).toContain('@media not all and (display-mode: standalone)');
       expect(indexHtmlContent).toMatch(/html\[data-theme="light"\]:not\(\.native-app\):not\(\.capacitor-native\)(:not\(\.pwa-standalone\))?\s+#initial-splash/);

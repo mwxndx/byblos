@@ -103,8 +103,8 @@ export function getAppVersionPolicy() {
   const fileVersion = readVersionJson() || readGradleBuildVersion();
 
   // Baseline fallbacks
-  const defaultCode = 93;
-  const defaultName = '1.0.93';
+  const defaultCode = 94;
+  const defaultName = '1.0.94';
 
   const latestAndroidVersionCode =
     runtimeLatestCode ?? envLatestCode ?? fileVersion?.versionCode ?? defaultCode;
@@ -128,9 +128,9 @@ export function getAppVersionPolicy() {
     storeUrl,
     webStoreUrl,
     releaseNotes: [
-      'Eliminated the duplicate Android splash screen and matched the light/dark launch logo to the active theme.',
-      'Fixed cold-start session restoration in native and PWA shells so returning users land directly on their dashboard without a landing-page flash.',
-      'Improved product image viewer sizing on Android and removed excess bottom spacing on shop pages when the bag is empty.'
+      'Eliminated the pre-hydration static landing page flash when launching the Android app or standalone PWA.',
+      'Matched light and dark boot splash logos to the active app theme and removed duplicate Android splash transitions.',
+      'Improved product image viewer sizing on Android and removed excess bottom spacing on empty shop pages.'
     ]
   };
 }
