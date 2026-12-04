@@ -136,4 +136,20 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
     expect(document.body.style.width).toBe('');
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
   });
+
+  it('excludes .btn-standard, .btn-white, and .btn-primary from [role="dialog"] theme background/text overrides in app.css', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const appCss = fs.readFileSync(path.join(process.cwd(), 'src/app.css'), 'utf8');
+
+    expect(appCss).toMatch(
+      /\[data-theme="light"\]\s+\[role="dialog"\]\s+:is\([\s\S]*?\[class\*="bg-black"\][\s\S]*?\):not\(\.btn-standard\):not\(\.btn-white\):not\(\.btn-primary\)/
+    );
+    expect(appCss).toMatch(
+      /\[data-theme="light"\]\s+\[role="dialog"\]\s+\[class\*="text-white"\][^{]*:not\(\.btn-standard\):not\(\.btn-white\):not\(\.btn-primary\)/
+    );
+    expect(appCss).toMatch(
+      /\[data-theme="dark"\]\s+\[role="dialog"\]\s+:is\([\s\S]*?\[class\*="bg-white\/"\][\s\S]*?\):not\(\.btn-standard\):not\(\.btn-white\):not\(\.btn-primary\)/
+    );
+  });
 });

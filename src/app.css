@@ -750,17 +750,17 @@ body.dashboard-active .seller-tab-selected {
     [class*="bg-black"],
     [class*="bg-zinc-"],
     [class*="bg-[#0"]
-):not(.btn-primary):not([class*="bg-yellow"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-red"]) {
+):not(.btn-standard):not(.btn-white):not(.btn-primary):not([class*="bg-yellow"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-red"]) {
     background-color: #ffffff !important;
     border-color: rgba(0, 0, 0, 0.08) !important;
     color: #0f172a !important;
 }
 
-[data-theme="light"] [role="dialog"] [class*="text-white"]:not([class*="dark:text-white"]) {
+[data-theme="light"] [role="dialog"] [class*="text-white"]:not([class*="dark:text-white"]):not(.btn-standard):not(.btn-white):not(.btn-primary) {
     color: #0f172a !important;
 }
 
-[data-theme="light"] [role="dialog"] [class*="text-white/"]:not([class*="dark:text-white"]) {
+[data-theme="light"] [role="dialog"] [class*="text-white/"]:not([class*="dark:text-white"]):not(.btn-standard):not(.btn-white):not(.btn-primary) {
     color: #475569 !important;
 }
 
@@ -811,7 +811,7 @@ body.dashboard-active .seller-tab-selected {
     [class*="bg-slate-100"],
     [class*="bg-slate-200"],
     [class*="bg-white/"]
-):not([class*="bg-yellow"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-red"]) {
+):not(.btn-standard):not(.btn-white):not(.btn-primary):not([class*="bg-yellow"]):not([class*="bg-amber"]):not([class*="bg-emerald"]):not([class*="bg-red"]) {
     background-color: #000000 !important;
     border-color: rgba(255, 255, 255, 0.10) !important;
     color: #ffffff !important;
