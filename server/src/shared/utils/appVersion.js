@@ -103,8 +103,8 @@ export function getAppVersionPolicy() {
   const fileVersion = readVersionJson() || readGradleBuildVersion();
 
   // Baseline fallbacks
-  const defaultCode = 94;
-  const defaultName = '1.0.94';
+  const defaultCode = 95;
+  const defaultName = '1.0.95';
 
   const latestAndroidVersionCode =
     runtimeLatestCode ?? envLatestCode ?? fileVersion?.versionCode ?? defaultCode;
@@ -128,9 +128,9 @@ export function getAppVersionPolicy() {
     storeUrl,
     webStoreUrl,
     releaseNotes: [
-      'Eliminated the pre-hydration static landing page flash when launching the Android app or standalone PWA.',
-      'Matched light and dark boot splash logos to the active app theme and removed duplicate Android splash transitions.',
-      'Improved product image viewer sizing on Android and removed excess bottom spacing on empty shop pages.'
+      'Redesigned the checkout bag sheet for smooth mobile keyboard handling, clear input visibility, and proper light/dark Pay button contrast.',
+      'Improved checkout reliability with guest email prompting and automatic server-side registered buyer email lookup.',
+      'Refined shop product card borders, preserved portrait product image aspect ratios, and kept the install prompt restricted to the landing page.'
     ]
   };
 }
