@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   buildProductData,
   formDataDefaults,
   hasServiceCoordinates,
+  processImage,
   validateStep1,
   validateStep2,
   isFileAllowedForCategory,
@@ -277,5 +278,99 @@ describe('buildProductData', () => {
     );
     expect(service.service_options).toEqual(formDataDefaults.service_options);
     expect(service.is_digital).toBe(false);
+  });
+});
+
+describe('processImage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('preserves aspect ratio for tall portrait images instead of stretching to 1200x1200', async () => {
+    const drawImageMock = vi.fn();
+    const fillRectMock = vi.fn();
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ fillStyle: '', fillRect: fillRectMock, drawImage: drawImageMock }),
+      toDataURL: () => 'data:image/jpeg;base64,abc',
+    };
+
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      if (tagName === 'canvas') return fakeCanvas as unknown as HTMLCanvasElement;
+      return origCreateElement(tagName);
+    });
+
+    class MockFileReader {
+      result = 'data:image/png;base64,raw';
+      onload: ((ev: { target: { result: string } }) => void) | null = null;
+      readAsDataURL() {
+        this.onload?.({ target: { result: this.result } });
+      }
+    }
+
+    class MockImage {
+      width = 1080;
+      height = 1920;
+      onload: (() => void) | null = null;
+      set src(_val: string) {
+        this.onload?.();
+      }
+    }
+
+    vi.stubGlobal('FileReader', MockFileReader);
+    vi.stubGlobal('Image', MockImage);
+
+    const file = new File(['x'], 'portrait.jpg', { type: 'image/jpeg' });
+    await processImage(file);
+
+    expect(fakeCanvas.width).toBe(675);
+    expect(fakeCanvas.height).toBe(1200);
+    expect(drawImageMock).toHaveBeenCalledWith(expect.any(MockImage), 0, 0, 675, 1200);
+  });
+
+  it('preserves aspect ratio for wide landscape images', async () => {
+    const drawImageMock = vi.fn();
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ fillStyle: '', fillRect: vi.fn(), drawImage: drawImageMock }),
+      toDataURL: () => 'data:image/jpeg;base64,abc',
+    };
+
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      if (tagName === 'canvas') return fakeCanvas as unknown as HTMLCanvasElement;
+      return origCreateElement(tagName);
+    });
+
+    class MockFileReader {
+      result = 'data:image/png;base64,raw';
+      onload: ((ev: { target: { result: string } }) => void) | null = null;
+      readAsDataURL() {
+        this.onload?.({ target: { result: this.result } });
+      }
+    }
+
+    class MockImage {
+      width = 2400;
+      height = 1200;
+      onload: (() => void) | null = null;
+      set src(_val: string) {
+        this.onload?.();
+      }
+    }
+
+    vi.stubGlobal('FileReader', MockFileReader);
+    vi.stubGlobal('Image', MockImage);
+
+    const file = new File(['x'], 'landscape.jpg', { type: 'image/jpeg' });
+    await processImage(file);
+
+    expect(fakeCanvas.width).toBe(1200);
+    expect(fakeCanvas.height).toBe(600);
+    expect(drawImageMock).toHaveBeenCalledWith(expect.any(MockImage), 0, 0, 1200, 600);
   });
 });
