@@ -1,0 +1,139 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BagSheet } from '../BagSheet';
+
+const mockBagState = {
+  items: [
+    {
+      product: {
+        id: 54,
+        name: 'Test Product',
+        price: 50,
+        sellerId: 10,
+        seller: { id: 10, shopName: 'Eris', slug: 'eris', theme: 'dark' },
+      },
+      quantity: 1,
+    },
+  ],
+  count: 1,
+  subtotal: 50,
+  serviceCharge: 1,
+  isOpen: true,
+  open: vi.fn(),
+  close: vi.fn(),
+  setQuantity: vi.fn(),
+  removeProduct: vi.fn(),
+  clear: vi.fn(),
+};
+
+vi.mock('../../bag/BagContext', () => ({
+  useBag: () => mockBagState,
+}));
+
+vi.mock('../../bag/useBagCheckout', () => ({
+  useBagCheckout: () => ({
+    anyPhysical: true,
+    hasService: false,
+    booking: null,
+    isBookingModalOpen: false,
+    setIsBookingModalOpen: vi.fn(),
+    handleBookingConfirm: vi.fn(),
+    handlePhoneSubmit: vi.fn(),
+    handleBuyerInfoSubmit: vi.fn(),
+    isBuyerModalOpen: false,
+    setIsBuyerModalOpen: vi.fn(),
+    isProcessingPurchase: false,
+    currentPhone: '',
+    initialBuyerData: undefined,
+    paymentModalData: { isOpen: false, orderNumber: null, invoiceId: null, isGuest: false },
+    closePaymentModal: vi.fn(),
+    handlePaymentSuccess: vi.fn(),
+    handleCancelRetry: vi.fn(),
+    initiateDirectPayment: vi.fn(),
+    hasRegisteredPaymentNumber: false,
+    registeredPaystackPhone: '',
+  }),
+}));
+
+vi.mock('./usePhoneCheck', () => ({
+  usePhoneCheck: () => ({
+    phone: '',
+    setPhone: vi.fn(),
+    error: null,
+    doorDeliveryEnabled: false,
+    setDoorDeliveryEnabled: vi.fn(),
+    setDeliveryLocation: vi.fn(),
+    quoteError: null,
+    isQuoteLoading: false,
+    displayedDeliveryFee: 0,
+    displayedCollectionFee: 100,
+    displayedTotal: 151,
+    validateDoorDelivery: () => true,
+    buildDeliveryPayload: () => ({ doorDelivery: false }),
+    handleSubmit: vi.fn(),
+  }),
+}));
+
+vi.mock('@/shared/hooks/useModalBackDismiss', () => ({
+  useModalBackDismiss: vi.fn(),
+}));
+
+vi.mock('@/features/auth/contexts', () => ({
+  useGlobalAuth: () => ({ isAuthenticated: false, user: null, role: null }),
+}));
+
+vi.mock('@/features/auth/hooks/useGlobalAuth', () => ({
+  useGlobalAuth: () => ({ isAuthenticated: false, user: null, role: null }),
+}));
+
+describe('BagSheet iOS scroll lock & overscroll containment', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.width = '';
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  });
+
+  it('locks html/body scroll while open and restores on unmount, with overscroll-contain on inner scrollers', () => {
+    mockBagState.isOpen = true;
+    const queryClient = new QueryClient();
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <BagSheet />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.width).toBe('100%');
+
+    const dialog = screen.getByRole('dialog', { name: 'Your bag' });
+    expect(dialog.className).toContain('overscroll-none');
+
+    const backdrop = screen.getByRole('button', { name: 'Close bag' });
+    expect(backdrop.className).toContain('touch-none');
+
+    const scrollableRegions = dialog.querySelectorAll('.overflow-y-auto');
+    expect(scrollableRegions.length).toBeGreaterThanOrEqual(2);
+    scrollableRegions.forEach((el) => {
+      expect(el.className).toContain('overscroll-contain');
+    });
+
+    unmount();
+
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.position).toBe('');
+    expect(document.body.style.top).toBe('');
+    expect(document.body.style.width).toBe('');
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+});

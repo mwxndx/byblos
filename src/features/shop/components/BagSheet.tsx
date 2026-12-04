@@ -1,4 +1,4 @@
-import { useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { Calendar, ChevronDown, Loader2, MapPin, Minus, Plus, ShoppingBag, Trash2, Truck } from '@/shared/ui/icons';
 import { format } from 'date-fns';
 import { formatCurrency, getImageUrl } from '@/shared/utils/formatting';
@@ -67,6 +67,34 @@ export function BagSheet() {
 
   const bagHasItems = bag.count > 0;
 
+  // Lock background html/body scroll while the bag drawer is open so iOS Safari/Chrome
+  // cannot scroll-chain or shift the fixed overlay into a black void.
+  useEffect(() => {
+    if (!bagHasItems || !bag.isOpen) return;
+
+    const scrollY = window.scrollY;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPosition = document.body.style.position;
+    const prevBodyTop = document.body.style.top;
+    const prevBodyWidth = document.body.style.width;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.position = prevBodyPosition;
+      document.body.style.top = prevBodyTop;
+      document.body.style.width = prevBodyWidth;
+      window.scrollTo(0, scrollY);
+    };
+  }, [bagHasItems, bag.isOpen]);
+
   return (
     <>
       {/* Collapsed footer. */}
@@ -90,8 +118,8 @@ export function BagSheet() {
 
       {/* Expanded inline checkout. */}
       {bagHasItems && bag.isOpen && (
-        <div role="dialog" aria-modal="true" aria-label="Your bag" className="fixed inset-0 z-50 flex flex-col justify-end">
-          <button type="button" aria-label="Close bag" onClick={bag.close} className="absolute inset-0 bg-black/50 backdrop-blur-xs" />
+        <div role="dialog" aria-modal="true" aria-label="Your bag" className="fixed inset-0 z-50 flex flex-col justify-end overscroll-none">
+          <button type="button" aria-label="Close bag" onClick={bag.close} className="absolute inset-0 bg-black/50 backdrop-blur-xs touch-none" />
           <form
             onSubmit={handlePaymentInitiate}
             className="relative flex max-h-[92dvh] flex-col rounded-t-3xl border-t shadow-2xl"
@@ -106,7 +134,7 @@ export function BagSheet() {
               </div>
             </div>
 
-            <div className="max-h-[26dvh] shrink-0 overflow-y-auto px-5 pt-3">
+            <div className="max-h-[26dvh] shrink-0 overflow-y-auto overscroll-contain px-5 pt-3">
               <ul className="space-y-2">
                 {bag.items.map((line) => (
                   <li key={String(line.product.id)} className="flex items-center gap-3 rounded-2xl border p-2" style={{ borderColor: 'var(--byblos-border, rgba(0,0,0,0.1))' }}>
@@ -149,7 +177,7 @@ export function BagSheet() {
             </div>
 
             {/* ── Scrollable: door delivery / booking / payment number (from door delivery down) ── */}
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
               {/* Service booking (single service in bag). */}
               {checkout.hasService && (
                 <div className="rounded-2xl border p-3" style={{ borderColor: 'var(--byblos-border, rgba(0,0,0,0.12))' }}>
