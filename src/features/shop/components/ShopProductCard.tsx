@@ -111,11 +111,9 @@ export function ShopProductCard({
           ...themeVars,
           backgroundColor: 'var(--product-card-bg, var(--byblos-bg, #ffffff))',
           color: 'var(--product-card-text, var(--byblos-text, #0f0f0e))',
-          borderColor: 'var(--product-card-border, transparent)',
         }}
         className={cn(
-          'product-card-item group relative flex h-full flex-col overflow-hidden rounded-xl border border-transparent transition-[transform,background-color,border-color,color,box-shadow,opacity] duration-300 sm:rounded-2xl',
-          'shadow-[0_4px_16px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45),0_1px_2px_rgba(255,255,255,0.05)]',
+          'product-card-item group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-none transition-[transform,background-color,border-color,color,box-shadow,opacity] duration-300 sm:rounded-2xl',
           isSold
             ? 'cursor-not-allowed opacity-70'
             : 'cursor-pointer hover:-translate-y-1.5 hover:shadow-[0_16px_36px_-6px_rgba(0,0,0,0.14),0_6px_16px_-4px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_20px_42px_-8px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.12)] active:translate-y-0 active:scale-[0.99]',
@@ -123,7 +121,7 @@ export function ShopProductCard({
         )}
       >
         {/* Image — full width, flush to the top. */}
-        <div className="relative aspect-square w-full overflow-hidden bg-black/5 dark:bg-black/20 select-none flex items-center justify-center">
+        <div className="relative aspect-square w-full overflow-hidden bg-black/[0.02] dark:bg-white/[0.03] select-none flex items-center justify-center">
           {image ? (
             <img
               src={image}

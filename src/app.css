@@ -1408,15 +1408,6 @@ li {
     text-wrap: pretty;
 }
 
-:is(.shop-page-root, .buyer-surface, .seller-surface, .creator-surface) img:is(.object-cover, .object-contain) {
-    outline: 1px solid rgba(255, 255, 255, 0.1);
-    outline-offset: -1px;
-}
-
-[data-theme="light"] :is(.shop-page-root, .buyer-surface, .seller-surface, .creator-surface) img:is(.object-cover, .object-contain) {
-    outline-color: rgba(0, 0, 0, 0.08);
-}
-
 /* ── iOS WebKit Auto-Zoom Prevention ───────────────────────────────────────
    iOS Safari / Chrome automatically zoom when focusing any form control with a
    computed font-size below 16px. Since html defaults to 14px below 768px, enforce

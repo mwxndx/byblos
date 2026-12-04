@@ -161,4 +161,26 @@ describe('ShopProductCard', () => {
     expect(productImg).toBeInTheDocument();
     expect(productImg).toHaveAttribute('src', 'https://images.unsplash.com/photo-camelcase-fallback');
   });
+
+  it('uses a crisp hairline border and subtle image slot without heavy drop shadows or inner image outline', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { container } = render(<ShopProductCard product={mockProduct} onTap={vi.fn()} />);
+
+    const card = container.querySelector('.product-card-item') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(card.className).toContain('border-black/[0.06]');
+    expect(card.className).toContain('dark:border-white/[0.08]');
+    expect(card.className).not.toContain('border-transparent');
+    expect(card.className).not.toContain('shadow-[0_4px_16px');
+    expect(card.style.borderColor).toBe('');
+
+    const imgWrapper = screen.getByAltText('Byblos Silk Shirt').parentElement!;
+    expect(imgWrapper.className).toContain('bg-black/[0.02]');
+    expect(imgWrapper.className).toContain('dark:bg-white/[0.03]');
+
+    const appCss = fs.readFileSync(path.join(process.cwd(), 'src/app.css'), 'utf8');
+    expect(appCss).not.toContain('outline: 1px solid rgba(255, 255, 255, 0.1);');
+    expect(appCss).not.toContain('outline-color: rgba(0, 0, 0, 0.08);');
+  });
 });
