@@ -28,6 +28,7 @@ export function BagSheet() {
   const checkout = useBagCheckout(bag);
   const startY = useRef<number | null>(null);
   const [showPhoneFallback, setShowPhoneFallback] = useState(false);
+  const [viewportRect, setViewportRect] = useState<{ height: number; offsetTop: number } | null>(null);
 
   const shopName = bag.items[0]?.product.seller?.shopName || 'Shop';
   const theme = (bag.items[0]?.product.seller?.theme as Theme) || 'default';
@@ -85,13 +86,27 @@ export function BagSheet() {
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = '100%';
 
-    // On iOS Safari/Chrome, opening the keyboard scrolls the visual viewport while
-    // body is position:fixed; closing the keyboard can leave the sheet shifted up
-    // with a gap at the bottom unless we snap the locked viewport back to (0, 0).
+    // On iOS Safari/Chrome, opening the keyboard shrinks visualViewport.height and
+    // pans visualViewport.offsetTop while fixed inset-0 stays full layout height.
+    // Syncing the overlay to visualViewport keeps the sheet above the keyboard and
+    // snaps it back immediately on dismiss without waiting for WebKit's scroll settle.
+    const vv = window.visualViewport;
+    const syncViewportRect = () => {
+      if (!vv) return;
+      const nextHeight = Math.round(vv.height);
+      const nextOffsetTop = Math.round(vv.offsetTop);
+      setViewportRect((prev) =>
+        prev && prev.height === nextHeight && prev.offsetTop === nextOffsetTop
+          ? prev
+          : { height: nextHeight, offsetTop: nextOffsetTop }
+      );
+    };
+
     let resetTimer: number | undefined;
     const scheduleViewportReset = () => {
       if (resetTimer !== undefined) window.clearTimeout(resetTimer);
       resetTimer = window.setTimeout(() => {
+        syncViewportRect();
         window.scrollTo(0, 0);
       }, 60);
     };
@@ -103,23 +118,27 @@ export function BagSheet() {
       }
     };
 
-    const vv = window.visualViewport;
     let lastVvHeight = vv?.height ?? window.innerHeight;
-    const handleViewportResize = () => {
+    const handleViewportChange = () => {
       if (!vv) return;
+      syncViewportRect();
       if (vv.height > lastVvHeight) {
         scheduleViewportReset();
       }
       lastVvHeight = vv.height;
     };
 
+    syncViewportRect();
     document.addEventListener('focusout', handleFocusOut);
-    vv?.addEventListener('resize', handleViewportResize);
+    vv?.addEventListener('resize', handleViewportChange);
+    vv?.addEventListener('scroll', handleViewportChange);
 
     return () => {
       if (resetTimer !== undefined) window.clearTimeout(resetTimer);
       document.removeEventListener('focusout', handleFocusOut);
-      vv?.removeEventListener('resize', handleViewportResize);
+      vv?.removeEventListener('resize', handleViewportChange);
+      vv?.removeEventListener('scroll', handleViewportChange);
+      setViewportRect(null);
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
       document.body.style.position = prevBodyPosition;
@@ -152,7 +171,10 @@ export function BagSheet() {
 
       {/* Expanded inline checkout. */}
       {bagHasItems && bag.isOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end overscroll-none">
+        <div
+          className="fixed inset-0 z-50 flex flex-col justify-end overscroll-none"
+          style={viewportRect ? { top: `${viewportRect.offsetTop}px`, height: `${viewportRect.height}px`, bottom: 'auto' } : undefined}
+        >
           <button type="button" aria-label="Close bag" onClick={bag.close} className="absolute inset-0 bg-black/50 backdrop-blur-xs touch-none" />
           <form
             role="dialog"
@@ -160,7 +182,13 @@ export function BagSheet() {
             aria-label="Your bag"
             onSubmit={handlePaymentInitiate}
             className="relative flex max-h-[92dvh] flex-col rounded-t-3xl border-t shadow-2xl"
-            style={{ backgroundColor: 'var(--byblos-surface, #ffffff)', color: 'var(--byblos-text, #0f0f0e)', borderColor: 'var(--byblos-border, rgba(0,0,0,0.12))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            style={{
+              backgroundColor: 'var(--byblos-surface, #ffffff)',
+              color: 'var(--byblos-text, #0f0f0e)',
+              borderColor: 'var(--byblos-border, rgba(0,0,0,0.12))',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+              maxHeight: viewportRect ? `${Math.round(viewportRect.height * 0.92)}px` : undefined,
+            }}
           >
             {/* ── Pinned: header + items + summary (stagnant, above door delivery) ── */}
             <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} className="shrink-0 cursor-grab px-5 pt-2.5">

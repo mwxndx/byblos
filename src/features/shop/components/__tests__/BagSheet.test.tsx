@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BagSheet } from '../BagSheet';
@@ -182,6 +182,65 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
       unmount();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('syncs BagSheet overlay height/top and dialog maxHeight to window.visualViewport on keyboard open and dismiss', () => {
+    const listeners: Record<string, Array<() => void>> = {};
+    const mockVv = {
+      height: 760,
+      offsetTop: 0,
+      addEventListener: (type: string, cb: () => void) => {
+        (listeners[type] ??= []).push(cb);
+      },
+      removeEventListener: (type: string, cb: () => void) => {
+        listeners[type] = (listeners[type] ?? []).filter((fn) => fn !== cb);
+      },
+    };
+    const originalVv = window.visualViewport;
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: mockVv });
+
+    try {
+      mockBagState.isOpen = true;
+      const queryClient = new QueryClient();
+      const { unmount } = render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <BagSheet />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      const dialog = screen.getByRole('dialog', { name: 'Your bag' });
+      const overlay = dialog.parentElement!;
+
+      expect(overlay.style.height).toBe('760px');
+      expect(overlay.style.top).toBe('0px');
+      expect(dialog.style.maxHeight).toBe(`${Math.round(760 * 0.92)}px`);
+
+      act(() => {
+        mockVv.height = 420;
+        mockVv.offsetTop = 80;
+        listeners.resize?.forEach((cb) => cb());
+      });
+
+      expect(overlay.style.height).toBe('420px');
+      expect(overlay.style.top).toBe('80px');
+      expect(dialog.style.maxHeight).toBe(`${Math.round(420 * 0.92)}px`);
+
+      act(() => {
+        mockVv.height = 760;
+        mockVv.offsetTop = 0;
+        listeners.scroll?.forEach((cb) => cb());
+      });
+
+      expect(overlay.style.height).toBe('760px');
+      expect(overlay.style.top).toBe('0px');
+      expect(dialog.style.maxHeight).toBe(`${Math.round(760 * 0.92)}px`);
+
+      unmount();
+    } finally {
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: originalVv });
     }
   });
 });
