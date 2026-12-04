@@ -94,6 +94,7 @@ describe('BagSheet iOS scroll lock & clean sheet layout', () => {
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     document.body.style.position = '';
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 
   it('locks html/body overflow without position:fixed on body, keeps overlay full-viewport, and uses one inner scroller', () => {
@@ -174,5 +175,58 @@ describe('BagSheet iOS scroll lock & clean sheet layout', () => {
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'nearest' });
 
     unmount();
+  });
+
+  it('nudges and restores window scroll on input focusout and visualViewport expand to clear iOS viewport offset', async () => {
+    vi.useFakeTimers();
+    const listeners: Record<string, Array<() => void>> = {};
+    const mockVv = {
+      height: 420,
+      addEventListener: (type: string, cb: () => void) => {
+        (listeners[type] ??= []).push(cb);
+      },
+      removeEventListener: (type: string, cb: () => void) => {
+        listeners[type] = (listeners[type] ?? []).filter((fn) => fn !== cb);
+      },
+    };
+    const originalVv = window.visualViewport;
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: mockVv });
+
+    try {
+      mockBagState.isOpen = true;
+      const queryClient = new QueryClient();
+      const { unmount } = render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <BagSheet />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      const scrollSpy = vi.mocked(window.scrollTo);
+      scrollSpy.mockClear();
+
+      const phoneInput = screen.getByLabelText('M-Pesa number');
+      phoneInput.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+
+      expect(scrollSpy).toHaveBeenCalledWith(0, 1);
+      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+
+      scrollSpy.mockClear();
+      mockVv.height = 760;
+      listeners.resize?.forEach((cb) => cb());
+
+      expect(scrollSpy).toHaveBeenCalledWith(0, 1);
+      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+
+      scrollSpy.mockClear();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+
+      unmount();
+    } finally {
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: originalVv });
+      vi.useRealTimers();
+    }
   });
 });

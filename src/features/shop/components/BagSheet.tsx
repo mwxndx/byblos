@@ -90,13 +90,51 @@ export function BagSheet() {
   useEffect(() => {
     if (!bagHasItems || !bag.isOpen) return;
 
+    const savedScrollY = window.scrollY;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
 
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
+    let settleTimer: number | undefined;
+    const syncViewportOffset = () => {
+      // A 1px scroll nudge forces iOS WebKit to re-sync visualViewport.offsetTop
+      // immediately even when window.scrollY already equals savedScrollY.
+      window.scrollTo(0, savedScrollY + 1);
+      window.scrollTo(0, savedScrollY);
+    };
+
+    const triggerViewportReset = () => {
+      syncViewportOffset();
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(syncViewportOffset, 150);
+    };
+
+    const handleFocusOut = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        triggerViewportReset();
+      }
+    };
+
+    const vv = window.visualViewport;
+    let lastVvHeight = vv?.height ?? window.innerHeight;
+    const handleViewportResize = () => {
+      if (!vv) return;
+      if (vv.height > lastVvHeight) {
+        triggerViewportReset();
+      }
+      lastVvHeight = vv.height;
+    };
+
+    document.addEventListener('focusout', handleFocusOut);
+    vv?.addEventListener('resize', handleViewportResize);
+
     return () => {
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      document.removeEventListener('focusout', handleFocusOut);
+      vv?.removeEventListener('resize', handleViewportResize);
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
     };
