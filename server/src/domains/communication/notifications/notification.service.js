@@ -435,14 +435,16 @@ class NotificationService {
 
         const distinctRecipients = new Map();
         for (const device of outdatedTokens) {
-            if (device.user_id && device.role && !distinctRecipients.has(device.user_id + '-' + device.role)) {
-                distinctRecipients.set(device.user_id + '-' + device.role, {
-                    userId: device.user_id,
+            const numericUserId = Number(device.user_id);
+            if (Number.isInteger(numericUserId) && numericUserId > 0 && device.role && !distinctRecipients.has(numericUserId + '-' + device.role)) {
+                distinctRecipients.set(numericUserId + '-' + device.role, {
+                    userId: numericUserId,
                     role: device.role
                 });
             }
         }
 
+        let inAppSent = 0;
         if (distinctRecipients.size > 0) {
             const recipients = Array.from(distinctRecipients.values());
             const userIds = recipients.map(r => r.userId);
@@ -451,9 +453,10 @@ class NotificationService {
                 await pool.query(
                     `INSERT INTO app_notifications (recipient_user_id, recipient_role, type, title, body, data, channels)
                      SELECT u, r, 'app_update', $3, $4, $5::jsonb, ARRAY['in_app', 'push']
-                     FROM unnest($1::text[], $2::text[]) AS t(u, r)`,
+                     FROM unnest($1::integer[], $2::text[]) AS t(u, r)`,
                     [userIds, roles, title, body, JSON.stringify(data)]
                 );
+                inAppSent = distinctRecipients.size;
             } catch (err) {
                 logger.warn('[NotificationService] In-app update alert batch insert failed', { err: err.message });
             }
@@ -463,7 +466,7 @@ class NotificationService {
             logger.info('[NotificationService] Update broadcast skipped: FCM not configured', {
                 targeted: outdatedTokens.length
             });
-            return { targeted: outdatedTokens.length, inAppSent: distinctRecipients.size, sent: 0, failed: 0, reason: 'push_provider_not_configured' };
+            return { targeted: outdatedTokens.length, inAppSent, sent: 0, failed: 0, reason: 'push_provider_not_configured' };
         }
 
         let sent = 0;
@@ -526,7 +529,7 @@ class NotificationService {
             targeted: outdatedTokens.length,
             sent,
             failed,
-            inAppSent: distinctRecipients.size,
+            inAppSent,
             deactivated: invalidTokens.length
         };
     }

@@ -174,4 +174,50 @@ describe('NotificationService.broadcastAppUpdate — FCM push delivery and token
     assert.equal(result.deactivated, 1, 'Only token-unreg should be deactivated');
     assert.deepEqual(deactivatedCaptured, ['token-unreg']);
   });
+
+  test('casts recipient_user_id array to integer[] in app_notifications batch insert and reports inAppSent=0 on insert error', async () => {
+    globalThis.fetch = async (url, options) => {
+      const urlStr = String(url);
+      if (urlStr.includes('oauth2.googleapis.com/token')) {
+        return new Response(JSON.stringify({
+          access_token: 'mock-access-token-xyz',
+          expires_in: 3600
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (urlStr.includes('messages:send')) {
+        return new Response(JSON.stringify({ name: 'projects/p/messages/1' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return originalFetch(url, options);
+    };
+
+    let capturedSql = '';
+    let capturedUserIds = [];
+
+    pool.query = async (queryText, values) => {
+      if (typeof queryText === 'string' && queryText.includes('notification_device_tokens') && queryText.includes('SELECT')) {
+        return {
+          rows: [
+            { token: 'device-token-1', platform: 'android', app_version: '70', user_id: 101, role: 'buyer' },
+            { token: 'device-token-2', platform: 'android', app_version: '71', user_id: '102', role: 'seller' },
+          ]
+        };
+      }
+      if (typeof queryText === 'string' && queryText.includes('INSERT INTO app_notifications')) {
+        capturedSql = queryText;
+        capturedUserIds = values[0];
+        throw new Error('simulated db error');
+      }
+      return originalQuery.call(pool, queryText, values);
+    };
+
+    const result = await NotificationService.broadcastAppUpdate({
+      minVersionCode: 73,
+      title: 'Update Available',
+      body: 'Please update Byblos',
+    });
+
+    assert.match(capturedSql, /unnest\(\$1::int(?:eger)?\[\],\s*\$2::text\[\]\)/i);
+    assert.deepEqual(capturedUserIds, [101, 102]);
+    assert.equal(result.inAppSent, 0, 'inAppSent must be 0 when batch insert fails');
+  });
 });
