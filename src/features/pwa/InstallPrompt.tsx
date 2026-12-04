@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, Plus, Share2, X } from '@/shared/ui/icons';
-import { getDevicePlatform, isAppInstalled } from '@/infrastructure/navigation/mobileApp';
+import { getDevicePlatform, isAppInstalled, isNativeApp } from '@/infrastructure/navigation/mobileApp';
 import {
   getInstallSnoozeUntil,
   resolveInstallUI,
@@ -28,8 +28,9 @@ export function InstallPrompt() {
 
     const evaluate = () => setKind(resolveInstallUI({
       platform: getDevicePlatform(),
-      installed: isAppInstalled(),
+      installed: isAppInstalled() || isNativeApp(),
       snoozedUntil: getInstallSnoozeUntil(),
+      pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
     }));
     evaluate();
 

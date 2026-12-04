@@ -12,9 +12,11 @@ export function resolveInstallUI(params: {
   platform: 'android' | 'ios' | 'desktop';
   installed: boolean;
   snoozedUntil: number | null;
+  pathname?: string;
   now?: number;
 }): InstallUIKind {
-  const { platform, installed, snoozedUntil, now = Date.now() } = params;
+  const { platform, installed, snoozedUntil, pathname = '/', now = Date.now() } = params;
+  if (pathname !== '/' && pathname !== '') return 'none';
   if (installed) return 'none';
   if (platform === 'desktop') return 'none';
   if (snoozedUntil !== null && now < snoozedUntil) return 'none';

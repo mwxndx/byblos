@@ -28,4 +28,15 @@ describe('resolveInstallUI', () => {
     const now = 1_000_000;
     expect(resolveInstallUI({ platform: 'android', installed: false, snoozedUntil: now - 1, now })).toBe('android-button');
   });
+
+  test('non-landing routes (shops, creator links, dashboards) → none', () => {
+    expect(resolveInstallUI({ platform: 'ios', installed: false, snoozedUntil: null, pathname: '/eris' })).toBe('none');
+    expect(resolveInstallUI({ platform: 'ios', installed: false, snoozedUntil: null, pathname: '/eris/mwxndx' })).toBe('none');
+    expect(resolveInstallUI({ platform: 'android', installed: false, snoozedUntil: null, pathname: '/buyer/dashboard' })).toBe('none');
+  });
+
+  test('landing route (/) → shows appropriate install UI', () => {
+    expect(resolveInstallUI({ platform: 'ios', installed: false, snoozedUntil: null, pathname: '/' })).toBe('ios-instructions');
+    expect(resolveInstallUI({ platform: 'android', installed: false, snoozedUntil: null, pathname: '/' })).toBe('android-button');
+  });
 });

@@ -5,7 +5,6 @@ import { router } from "@/app/router";
 import { LoadingScreen } from "@/shared/components/LoadingScreen";
 import { useAndroidBackHandler, registerNavigationDelegate } from "@/shared/utils/modalBackHandler";
 import { useNativeDeepLinkHandler } from "@/infrastructure/navigation/deepLinkHandler";
-import { InstallPrompt } from "@/features/pwa/InstallPrompt";
 import { AppUpdateGate } from "@/features/app-update/components/AppUpdateGate";
 
 import { Analytics } from "@vercel/analytics/react";
@@ -36,7 +35,6 @@ function App() {
         fallbackElement={<LoadingScreen />}
         future={{ v7_startTransition: true }}
       />
-      <InstallPrompt />
       <AppUpdateGate />
       {enableTelemetry && (
         <>

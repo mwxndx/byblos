@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { isNativeApp, getDevicePlatform } from '@/infrastructure/navigation/mobileApp';
 import { SEOHead, buildOrganizationSchema, buildWebSiteSchema } from '@/shared/seo';
 import { GlobalAuthContext } from '@/features/auth/contexts/authContextObjects';
+import { InstallPrompt } from '@/features/pwa/InstallPrompt';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=space.bybloshq.app';
 
@@ -165,6 +166,7 @@ const IndexPage = () => {
         schema={[buildOrganizationSchema(), buildWebSiteSchema()]}
       />
       <LandingHome />
+      <InstallPrompt />
     </>
   );
 };
