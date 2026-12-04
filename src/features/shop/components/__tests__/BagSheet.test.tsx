@@ -88,18 +88,15 @@ vi.mock('@/features/auth/hooks/useGlobalAuth', () => ({
   useGlobalAuth: () => ({ isAuthenticated: false, user: null, role: null }),
 }));
 
-describe('BagSheet iOS scroll lock & overscroll containment', () => {
+describe('BagSheet iOS scroll lock & clean sheet layout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     document.body.style.position = '';
-    document.body.style.top = '';
-    document.body.style.width = '';
-    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 
-  it('locks html/body scroll while open and restores on unmount, with overscroll-contain on inner scrollers', () => {
+  it('locks html/body overflow without position:fixed on body, keeps overlay full-viewport, and uses one inner scroller', () => {
     mockBagState.isOpen = true;
     const queryClient = new QueryClient();
     const { unmount } = render(
@@ -112,33 +109,31 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
 
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(document.body.style.overflow).toBe('hidden');
-    expect(document.body.style.position).toBe('fixed');
-    expect(document.body.style.width).toBe('100%');
+    expect(document.body.style.position).toBe('');
 
     const dialog = screen.getByRole('dialog', { name: 'Your bag' });
     expect(dialog.tagName).toBe('FORM');
-    expect(dialog.parentElement?.className).toContain('fixed inset-0');
-    expect(dialog.parentElement?.className).toContain('overscroll-none');
-    expect(dialog.parentElement?.getAttribute('role')).toBeNull();
+    const overlay = dialog.parentElement!;
+    expect(overlay.className).toContain('fixed inset-0');
+    expect(overlay.className).toContain('overscroll-none');
+    expect(overlay.getAttribute('role')).toBeNull();
+    expect(overlay.style.height).toBe('');
+    expect(overlay.style.top).toBe('');
 
     const backdrop = screen.getByRole('button', { name: 'Close bag' });
     expect(backdrop.className).toContain('touch-none');
     expect(backdrop.className).toContain('bg-black/50');
 
     const scrollableRegions = dialog.querySelectorAll('.overflow-y-auto');
-    expect(scrollableRegions.length).toBeGreaterThanOrEqual(2);
-    scrollableRegions.forEach((el) => {
-      expect(el.className).toContain('overscroll-contain');
-    });
+    expect(scrollableRegions).toHaveLength(1);
+    expect(scrollableRegions[0].className).toContain('overscroll-contain');
+    expect(scrollableRegions[0].contains(screen.getByLabelText('M-Pesa number'))).toBe(true);
+    expect(scrollableRegions[0].contains(screen.getByText('Test Product'))).toBe(true);
 
     unmount();
 
     expect(document.documentElement.style.overflow).toBe('');
     expect(document.body.style.overflow).toBe('');
-    expect(document.body.style.position).toBe('');
-    expect(document.body.style.top).toBe('');
-    expect(document.body.style.width).toBe('');
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it('excludes .btn-standard, .btn-white, and .btn-primary from [role="dialog"] theme background/text overrides in app.css', async () => {
@@ -157,90 +152,27 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
     );
   });
 
-  it('resets viewport scroll to (0, 0) on input focusout / keyboard dismiss while BagSheet is open', async () => {
-    vi.useFakeTimers();
-    try {
-      mockBagState.isOpen = true;
-      const queryClient = new QueryClient();
-      const { unmount } = render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <BagSheet />
-          </MemoryRouter>
-        </QueryClientProvider>
-      );
+  it('scrolls focused form inputs into view inside the sheet scroller', () => {
+    mockBagState.isOpen = true;
+    const queryClient = new QueryClient();
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <BagSheet />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
 
-      const scrollSpy = vi.mocked(window.scrollTo);
-      scrollSpy.mockClear();
+    const phoneInput = screen.getByLabelText('M-Pesa number');
+    const scrollIntoViewMock = vi.fn();
+    phoneInput.scrollIntoView = scrollIntoViewMock;
 
-      const phoneInput = screen.getByLabelText('M-Pesa number');
-      phoneInput.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    act(() => {
+      phoneInput.focus();
+    });
 
-      await vi.advanceTimersByTimeAsync(150);
-      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'nearest' });
 
-      unmount();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('syncs BagSheet overlay height/top and dialog maxHeight to window.visualViewport on keyboard open and dismiss', () => {
-    const listeners: Record<string, Array<() => void>> = {};
-    const mockVv = {
-      height: 760,
-      offsetTop: 0,
-      addEventListener: (type: string, cb: () => void) => {
-        (listeners[type] ??= []).push(cb);
-      },
-      removeEventListener: (type: string, cb: () => void) => {
-        listeners[type] = (listeners[type] ?? []).filter((fn) => fn !== cb);
-      },
-    };
-    const originalVv = window.visualViewport;
-    Object.defineProperty(window, 'visualViewport', { configurable: true, value: mockVv });
-
-    try {
-      mockBagState.isOpen = true;
-      const queryClient = new QueryClient();
-      const { unmount } = render(
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <BagSheet />
-          </MemoryRouter>
-        </QueryClientProvider>
-      );
-
-      const dialog = screen.getByRole('dialog', { name: 'Your bag' });
-      const overlay = dialog.parentElement!;
-
-      expect(overlay.style.height).toBe('760px');
-      expect(overlay.style.top).toBe('0px');
-      expect(dialog.style.maxHeight).toBe(`${Math.round(760 * 0.92)}px`);
-
-      act(() => {
-        mockVv.height = 420;
-        mockVv.offsetTop = 80;
-        listeners.resize?.forEach((cb) => cb());
-      });
-
-      expect(overlay.style.height).toBe('420px');
-      expect(overlay.style.top).toBe('80px');
-      expect(dialog.style.maxHeight).toBe(`${Math.round(420 * 0.92)}px`);
-
-      act(() => {
-        mockVv.height = 760;
-        mockVv.offsetTop = 0;
-        listeners.scroll?.forEach((cb) => cb());
-      });
-
-      expect(overlay.style.height).toBe('760px');
-      expect(overlay.style.top).toBe('0px');
-      expect(dialog.style.maxHeight).toBe(`${Math.round(760 * 0.92)}px`);
-
-      unmount();
-    } finally {
-      Object.defineProperty(window, 'visualViewport', { configurable: true, value: originalVv });
-    }
+    unmount();
   });
 });
