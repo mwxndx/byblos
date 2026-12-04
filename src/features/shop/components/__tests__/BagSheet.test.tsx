@@ -156,4 +156,32 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
       /\[data-theme="dark"\]\s+\[role="dialog"\]\s+:is\([\s\S]*?\[class\*="bg-white\/"\][\s\S]*?\):not\(\.btn-standard\):not\(\.btn-white\):not\(\.btn-primary\)/
     );
   });
+
+  it('resets viewport scroll to (0, 0) on input focusout / keyboard dismiss while BagSheet is open', async () => {
+    vi.useFakeTimers();
+    try {
+      mockBagState.isOpen = true;
+      const queryClient = new QueryClient();
+      const { unmount } = render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <BagSheet />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      const scrollSpy = vi.mocked(window.scrollTo);
+      scrollSpy.mockClear();
+
+      const phoneInput = screen.getByLabelText('M-Pesa number');
+      phoneInput.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+
+      await vi.advanceTimersByTimeAsync(150);
+      expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

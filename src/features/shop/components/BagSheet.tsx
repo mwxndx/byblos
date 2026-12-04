@@ -85,7 +85,41 @@ export function BagSheet() {
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = '100%';
 
+    // On iOS Safari/Chrome, opening the keyboard scrolls the visual viewport while
+    // body is position:fixed; closing the keyboard can leave the sheet shifted up
+    // with a gap at the bottom unless we snap the locked viewport back to (0, 0).
+    let resetTimer: number | undefined;
+    const scheduleViewportReset = () => {
+      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        window.scrollTo(0, 0);
+      }, 60);
+    };
+
+    const handleFocusOut = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        scheduleViewportReset();
+      }
+    };
+
+    const vv = window.visualViewport;
+    let lastVvHeight = vv?.height ?? window.innerHeight;
+    const handleViewportResize = () => {
+      if (!vv) return;
+      if (vv.height > lastVvHeight) {
+        scheduleViewportReset();
+      }
+      lastVvHeight = vv.height;
+    };
+
+    document.addEventListener('focusout', handleFocusOut);
+    vv?.addEventListener('resize', handleViewportResize);
+
     return () => {
+      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
+      document.removeEventListener('focusout', handleFocusOut);
+      vv?.removeEventListener('resize', handleViewportResize);
       document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.overflow = prevBodyOverflow;
       document.body.style.position = prevBodyPosition;
