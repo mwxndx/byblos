@@ -118,9 +118,12 @@ export function BagSheet() {
 
       {/* Expanded inline checkout. */}
       {bagHasItems && bag.isOpen && (
-        <div role="dialog" aria-modal="true" aria-label="Your bag" className="fixed inset-0 z-50 flex flex-col justify-end overscroll-none">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end overscroll-none">
           <button type="button" aria-label="Close bag" onClick={bag.close} className="absolute inset-0 bg-black/50 backdrop-blur-xs touch-none" />
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Your bag"
             onSubmit={handlePaymentInitiate}
             className="relative flex max-h-[92dvh] flex-col rounded-t-3xl border-t shadow-2xl"
             style={{ backgroundColor: 'var(--byblos-surface, #ffffff)', color: 'var(--byblos-text, #0f0f0e)', borderColor: 'var(--byblos-border, rgba(0,0,0,0.12))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}

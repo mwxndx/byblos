@@ -116,10 +116,14 @@ describe('BagSheet iOS scroll lock & overscroll containment', () => {
     expect(document.body.style.width).toBe('100%');
 
     const dialog = screen.getByRole('dialog', { name: 'Your bag' });
-    expect(dialog.className).toContain('overscroll-none');
+    expect(dialog.tagName).toBe('FORM');
+    expect(dialog.parentElement?.className).toContain('fixed inset-0');
+    expect(dialog.parentElement?.className).toContain('overscroll-none');
+    expect(dialog.parentElement?.getAttribute('role')).toBeNull();
 
     const backdrop = screen.getByRole('button', { name: 'Close bag' });
     expect(backdrop.className).toContain('touch-none');
+    expect(backdrop.className).toContain('bg-black/50');
 
     const scrollableRegions = dialog.querySelectorAll('.overflow-y-auto');
     expect(scrollableRegions.length).toBeGreaterThanOrEqual(2);
