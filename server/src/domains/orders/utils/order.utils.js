@@ -183,7 +183,23 @@ export async function normalizeOrderInput(req) {
     } else {
         // Guest checkout: strictly unauthenticated. Never adopt an existing buyer's profile
         // merely because a phone number matched. Guest orders remain buyerId = null.
-        email = req.body.email || req.body.customerEmail || null;
+        email = String(req.body.email || req.body.customerEmail || '').trim() || null;
+
+        // If the guest omitted email and supplied a phone number belonging to an
+        // existing registered buyer, resolve email/name/location server-side solely
+        // for Paystack initiation and receipt delivery — while keeping buyerId = null
+        // and never returning PII to the client.
+        if (!email && mobilePayment) {
+            const matchedBuyer = await Buyer.findByPhone(mobilePayment);
+            if (matchedBuyer?.email) {
+                email = matchedBuyer.email;
+                if (!customerName || customerName === 'Guest') {
+                    finalName = matchedBuyer.full_name || matchedBuyer.fullName || matchedBuyer.name || finalName;
+                }
+                buyerCity = buyerCity || matchedBuyer.city || null;
+                buyerArea = buyerArea || matchedBuyer.location || null;
+            }
+        }
     }
 
     if (!email || !String(email).trim()) {

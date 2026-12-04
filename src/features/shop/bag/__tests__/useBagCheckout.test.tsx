@@ -60,12 +60,50 @@ function makeBag(): BagContextValue {
 describe('useBagCheckout guest phone check', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockInitiateProductMutateAsync.mockResolvedValue({
+      status: 'success',
+      data: { orderNumber: 'ORD-123' },
+    });
   });
 
-  it('opens BuyerInfoModal instead of initiating payment with empty email when check-phone returns hasEmail=true without email PII', async () => {
+  it('skips BuyerInfoModal and initiates payment without email when check-phone confirms registered buyer hasEmail=true', async () => {
     mockCheckBuyerMutateAsync.mockResolvedValue({
       exists: true,
       buyer: { hasEmail: true },
+    });
+
+    const { result } = renderHook(() => useBagCheckout(makeBag()));
+
+    await act(async () => {
+      await result.current.handlePhoneSubmit('0712345678');
+    });
+
+    expect(result.current.isBuyerModalOpen).toBe(false);
+    expect(mockInitiateProductMutateAsync).toHaveBeenCalledTimes(1);
+    const callArg = mockInitiateProductMutateAsync.mock.calls[0][0] as { payload: { mobilePayment: string; email?: string } };
+    expect(callArg.payload.mobilePayment).toBe('+254712345678');
+    expect(callArg.payload.email).toBeUndefined();
+  });
+
+  it('opens BuyerInfoModal when check-phone returns exists=false (unregistered buyer)', async () => {
+    mockCheckBuyerMutateAsync.mockResolvedValue({
+      exists: false,
+    });
+
+    const { result } = renderHook(() => useBagCheckout(makeBag()));
+
+    await act(async () => {
+      await result.current.handlePhoneSubmit('0712345678');
+    });
+
+    expect(mockInitiateProductMutateAsync).not.toHaveBeenCalled();
+    expect(result.current.isBuyerModalOpen).toBe(true);
+  });
+
+  it('opens BuyerInfoModal when check-phone returns exists=true with hasEmail=false and no email', async () => {
+    mockCheckBuyerMutateAsync.mockResolvedValue({
+      exists: true,
+      buyer: { hasEmail: false },
     });
 
     const { result } = renderHook(() => useBagCheckout(makeBag()));

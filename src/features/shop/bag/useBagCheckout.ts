@@ -135,7 +135,7 @@ export function useBagCheckout(bag: BagContextValue) {
       const payload = {
         phone: buyer.mobilePayment,
         mobilePayment: buyer.mobilePayment,
-        email: buyer.email,
+        email: buyer.email?.trim() || undefined,
         amount: paymentEstimate,
         items: bag.items.map((l) => ({ productId: l.product.id, quantity: l.quantity })),
         productId: representative.id,
@@ -279,7 +279,7 @@ export function useBagCheckout(bag: BagContextValue) {
       setCurrentPhone(paystackPhone);
       if (result.exists && result.buyer) {
         const verifiedEmail = result.buyer.email?.trim() || '';
-        if (verifiedEmail) {
+        if (result.buyer.hasEmail || verifiedEmail) {
           await runWithLock(async () => {
             await executePayment({
               fullName: result.buyer!.fullName || '',
