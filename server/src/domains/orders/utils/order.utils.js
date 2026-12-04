@@ -1,4 +1,5 @@
 import logger from '../../../shared/utils/logger.js';
+import { AppError } from '../../../shared/utils/errorHandler.js';
 import Buyer from '../../commerce/buyers/buyer.model.js';
 
 /**
@@ -185,8 +186,8 @@ export async function normalizeOrderInput(req) {
         email = req.body.email || req.body.customerEmail || null;
     }
 
-    if (!email) {
-        throw new Error("Guest orders require a valid contact email address.");
+    if (!email || !String(email).trim()) {
+        throw new AppError("Guest orders require a valid contact email address.", 400);
     }
 
     let finalMobilePayment = mobilePayment || (user && !overrideContact ? user.mobile_payment : null);

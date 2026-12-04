@@ -278,11 +278,12 @@ export function useBagCheckout(bag: BagContextValue) {
       const result = await checkBuyerByPhoneMutation.mutateAsync(normalizedPhone);
       setCurrentPhone(paystackPhone);
       if (result.exists && result.buyer) {
-        if (result.buyer.hasEmail || (result.buyer.email && result.buyer.email.trim() !== '')) {
+        const verifiedEmail = result.buyer.email?.trim() || '';
+        if (verifiedEmail) {
           await runWithLock(async () => {
             await executePayment({
               fullName: result.buyer!.fullName || '',
-              email: result.buyer!.email || '',
+              email: verifiedEmail,
               mobilePayment: paystackPhone,
               city: result.buyer!.city,
               location: result.buyer!.location,

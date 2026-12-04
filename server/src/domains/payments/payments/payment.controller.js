@@ -128,7 +128,8 @@ class PaymentController {
         'Door delivery coordinates are required.',
         'Invalid order amount after secure calculation',
         'Product not available',
-        'Insufficient stock available'
+        'Insufficient stock available',
+        'Guest orders require a valid contact email address.'
       ];
       const statusCode = (typeof error.statusCode === 'number' && error.statusCode)
         || (clientErrorMessages.includes(error.message) ? 400 : 500);
