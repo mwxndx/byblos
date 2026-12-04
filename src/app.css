@@ -1417,4 +1417,16 @@ li {
     outline-color: rgba(0, 0, 0, 0.08);
 }
 
+/* ── iOS WebKit Auto-Zoom Prevention ───────────────────────────────────────
+   iOS Safari / Chrome automatically zoom when focusing any form control with a
+   computed font-size below 16px. Since html defaults to 14px below 768px, enforce
+   16px on mobile text/select controls without altering root typography. */
+@media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
+}
+
 
