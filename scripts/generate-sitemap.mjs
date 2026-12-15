@@ -1,4 +1,4 @@
-import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { writeFileSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SitemapStream, streamToPromise } from 'sitemap';
@@ -61,6 +61,17 @@ async function fetchDynamicSellerRoutes() {
 // Generate sitemap
 async function generateSitemap() {
   try {
+    const publicDir = join(process.cwd(), 'public');
+    const sitemapPath = join(publicDir, 'sitemap.xml');
+
+    // On Vercel without DB_URL, omit static public/sitemap.xml so dist/sitemap.xml
+    // does not shadow vercel.json's /sitemap.xml -> api.byblosafrica.site rewrite.
+    if (process.env.VERCEL && !process.env.DB_URL) {
+      if (existsSync(sitemapPath)) unlinkSync(sitemapPath);
+      console.log('VERCEL build without DB_URL — omitting static sitemap.xml so vercel.json proxy serves live sitemap.');
+      return;
+    }
+
     const dynamicRoutes = await fetchDynamicSellerRoutes();
     const allRoutes = [...routes, ...dynamicRoutes];
 
@@ -71,10 +82,6 @@ async function generateSitemap() {
     const xmlString = await streamToPromise(
       Readable.from(allRoutes).pipe(stream)
     ).then((data) => data.toString());
-
-    // Define the path
-    const publicDir = join(process.cwd(), 'public');
-    const sitemapPath = join(publicDir, 'sitemap.xml');
 
     // Ensure public directory exists
     if (!existsSync(publicDir)) {
