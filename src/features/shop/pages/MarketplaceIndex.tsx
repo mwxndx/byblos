@@ -1,20 +1,13 @@
 import { useContext } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Link } from 'react-router-dom';
-import { isNativeApp, getDevicePlatform } from '@/infrastructure/navigation/mobileApp';
+import { isNativeApp, getDevicePlatform, isAppInstalled } from '@/infrastructure/navigation/mobileApp';
 import { SEOHead, buildOrganizationSchema, buildWebSiteSchema } from '@/shared/seo';
 import { GlobalAuthContext } from '@/features/auth/contexts/authContextObjects';
 import { InstallPrompt } from '@/features/pwa/InstallPrompt';
+import { HomePage } from './HomePage';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=space.bybloshq.app';
-
-const isPwaStandalone = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  return Boolean(
-    (window.navigator as unknown as { standalone?: boolean })?.standalone ||
-    window.matchMedia?.('(display-mode: standalone)').matches
-  );
-};
 
 /**
  * Byblos landing screen:
@@ -127,9 +120,22 @@ const LandingHome = () => (
   </div>
 );
 
+export const StartPage = () => (
+  <>
+    <SEOHead
+      title="Start on Byblos | Browse Brands, Add Brand, or Join as Creator"
+      description="Open Byblos to browse trusted shops, register your brand, or sign in as a creator."
+      url="https://www.byblosafrica.site/start"
+      canonical="https://www.byblosafrica.site/"
+      noindex={true}
+    />
+    <LandingHome />
+  </>
+);
+
 const IndexPage = () => {
   const auth = useContext(GlobalAuthContext);
-  const isMobileAppShell = isNativeApp() || isPwaStandalone();
+  const isMobileAppShell = isNativeApp() || isAppInstalled();
   const isSessionPending = auth ? (auth.isLoading || auth.isAuthenticated) : false;
 
   if (isMobileAppShell && isSessionPending) {
@@ -156,16 +162,33 @@ const IndexPage = () => {
     );
   }
 
+  if (isMobileAppShell) {
+    return (
+      <>
+        <SEOHead
+          title="Byblos | The Trusted Digital Economy for Physical, Digital & Services"
+          description="Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services."
+          image="https://www.byblosafrica.site/images/nairobi.jpg"
+          url="https://www.byblosafrica.site/"
+          canonical="https://www.byblosafrica.site/"
+          schema={[buildOrganizationSchema(), buildWebSiteSchema()]}
+        />
+        <LandingHome />
+      </>
+    );
+  }
+
   return (
     <>
       <SEOHead
-        title="Byblos | Start and Run Your Business in Nairobi"
-        description="The safer way to buy from businesses on social media. Byblos gives Nairobi sellers a trusted shop link, secure checkout, order management, delivery, receipts, refunds, and withdrawals."
+        title="Byblos | The Trusted Digital Economy for Physical, Digital & Services"
+        description="Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services."
+        image="https://www.byblosafrica.site/images/nairobi.jpg"
         url="https://www.byblosafrica.site/"
         canonical="https://www.byblosafrica.site/"
         schema={[buildOrganizationSchema(), buildWebSiteSchema()]}
       />
-      <LandingHome />
+      <HomePage />
       <InstallPrompt />
     </>
   );

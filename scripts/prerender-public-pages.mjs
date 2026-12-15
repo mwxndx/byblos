@@ -14,8 +14,8 @@ export const pages = [
   {
     path: '/',
     outputPath: join(distDir, 'index.html'),
-    title: 'BYBLOS | Start and Run Your Business in Nairobi',
-    description: 'Create a trusted shop link, sell from Instagram, TikTok, or WhatsApp, collect secure payments, manage orders, delivery, receipts, refunds, and withdrawals in one place.',
+    title: 'Byblos | The Trusted Digital Economy for Physical, Digital & Services',
+    description: 'Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services.',
     canonical: `${SITE_URL}/`,
     content: `
       <header style="max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem;">

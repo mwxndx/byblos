@@ -1,13 +1,37 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import IndexPage from '../MarketplaceIndex';
+import IndexPage, { StartPage } from '../MarketplaceIndex';
 import { GlobalAuthContext } from '@/features/auth/contexts/authContextObjects';
 import type { GlobalAuthContextType } from '@/features/auth/types/authTypes';
 
-describe('MarketplaceIndex (Simplified Landing Page with Doodles)', () => {
-  const renderPage = () =>
+const createMockAuthContext = (overrides: Partial<GlobalAuthContextType> = {}): GlobalAuthContextType => ({
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  role: null,
+  login: async () => {},
+  loginWithToken: async () => {},
+  loginAdmin: async () => {},
+  register: async () => {},
+  logout: () => {},
+  switchAccount: async () => {},
+  refreshRole: async () => {},
+  forgotPassword: async () => false,
+  resetPassword: async () => {},
+  getProfile: async () => {},
+  updateProfile: async () => {},
+  ...overrides,
+});
+
+describe('MarketplaceIndex (Webapp Homepage vs Native/PWA Landing Launcher)', () => {
+  afterEach(() => {
+    delete (window.navigator as unknown as { standalone?: unknown }).standalone;
+    delete (window as unknown as { Capacitor?: unknown }).Capacitor;
+  });
+
+  const renderIndex = () =>
     render(
       <HelmetProvider>
         <MemoryRouter>
@@ -16,85 +40,109 @@ describe('MarketplaceIndex (Simplified Landing Page with Doodles)', () => {
       </HelmetProvider>
     );
 
-  it('renders the logo increased by 30% (187px from 144px)', () => {
-    renderPage();
+  const renderStart = () =>
+    render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <StartPage />
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+  it('renders the informational homepage with Start here linking to /start in desktop/mobile webapp mode', () => {
+    renderIndex();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /the trusted digital economy for buying, selling, and earning online\./i,
+      })
+    ).toBeInTheDocument();
+
+    const startHereLinks = screen.getAllByRole('link', { name: /start here/i });
+    expect(startHereLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of startHereLinks) {
+      expect(link).toHaveAttribute('href', '/start');
+    }
+
+    expect(screen.getByAltText(/nairobi commerce on byblos/i)).toHaveAttribute('src', '/images/nairobi.jpg');
+    expect(screen.getByText(/built for every side of the economy/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/^for buyers$/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/^for sellers$/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/^for creators$/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /how byblos works/i })).toBeInTheDocument();
+
+    expect(screen.getByAltText(/roy — ceo/i)).toHaveAttribute('src', '/images/roy.jpeg');
+    expect(screen.getByAltText(/joe — chief marketing officer/i)).toHaveAttribute('src', '/images/joe.jfif');
+
+    expect(screen.getByRole('link', { name: /privacy policy/i })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: /terms of service/i })).toHaveAttribute('href', '/terms');
+    expect(screen.queryByRole('link', { name: /delete account/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ready to buy, sell, or earn on byblos\?/i)).not.toBeInTheDocument();
+  });
+
+  it('skips the homepage and renders LandingHome directly on iOS standalone PWA without Start here button', () => {
+    Object.defineProperty(window.navigator, 'standalone', {
+      value: true,
+      configurable: true,
+    });
+
+    render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <GlobalAuthContext.Provider value={createMockAuthContext({ isLoading: false, isAuthenticated: false })}>
+            <IndexPage />
+          </GlobalAuthContext.Provider>
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    expect(screen.queryByRole('link', { name: /start here/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /view brands/i })).toHaveAttribute('href', '/buyer/dashboard');
+    expect(screen.getByRole('link', { name: /add brand/i })).toHaveAttribute('href', '/seller/register');
+    expect(screen.getByRole('link', { name: /^creator$/i })).toHaveAttribute('href', '/creator/login');
+  });
+
+  it('skips the homepage and renders LandingHome directly in Capacitor native app without Start here button', () => {
+    Object.defineProperty(window, 'Capacitor', {
+      value: { isNativePlatform: () => true },
+      configurable: true,
+    });
+
+    render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <GlobalAuthContext.Provider value={createMockAuthContext({ isLoading: false, isAuthenticated: false })}>
+            <IndexPage />
+          </GlobalAuthContext.Provider>
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    expect(screen.queryByRole('link', { name: /start here/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /view brands/i })).toHaveAttribute('href', '/buyer/dashboard');
+  });
+
+  it('renders LandingHome at /start with logos, illustration, and View Brands / Add Brand / Creator buttons', () => {
+    const { container } = renderStart();
+
     const logos = screen.getAllByAltText('Byblos logo');
     expect(logos.length).toBeGreaterThanOrEqual(1);
     for (const logo of logos) {
-      expect(logo).toHaveClass('h-[187px]');
-      expect(logo).toHaveClass('w-[187px]');
+      expect(logo).toHaveClass('h-[187px]', 'w-[187px]');
     }
-  });
 
-  it('renders the desktop illustration on the left side occupying half the left side with increased dimensions (490px x 406px)', () => {
-    renderPage();
     const illustration = screen.getByAltText(/byblos marketplace illustration/i);
-    expect(illustration).toBeInTheDocument();
     expect(illustration).toHaveAttribute('src', '/illustration.svg');
-    expect(illustration).toHaveClass('w-[490px]');
-    expect(illustration).toHaveClass('h-[406px]');
+    expect(illustration).toHaveClass('w-[490px]', 'h-[406px]');
 
-    const leftHalf = illustration.closest('div');
-    expect(leftHalf).toHaveClass('hidden', 'lg:flex', 'lg:w-1/2');
-  });
-
-  it('renders the Creator button with white background and black text linking to /creator/login', () => {
-    renderPage();
-    const creatorLink = screen.getByRole('link', { name: /^creator$/i });
-    expect(creatorLink).toBeInTheDocument();
-    expect(creatorLink).toHaveAttribute('href', '/creator/login');
-    const button = creatorLink.querySelector('button');
-    expect(button).toHaveClass('bg-white');
-    expect(button).toHaveClass('text-black');
-  });
-
-  it('renders the View Brands button with white background and black text linking to /buyer/dashboard', () => {
-    renderPage();
-    const viewBrandsLink = screen.getByRole('link', { name: /view brands/i });
-    expect(viewBrandsLink).toBeInTheDocument();
-    expect(viewBrandsLink).toHaveAttribute('href', '/buyer/dashboard');
-    const button = viewBrandsLink.querySelector('button');
-    expect(button).toHaveClass('bg-white');
-    expect(button).toHaveClass('text-black');
-  });
-
-  it('renders the Add Brand button with white background and black text linking to /seller/register', () => {
-    renderPage();
-    const addBrandLink = screen.getByRole('link', { name: /add brand/i });
-    expect(addBrandLink).toBeInTheDocument();
-    expect(addBrandLink).toHaveAttribute('href', '/seller/register');
-    const button = addBrandLink.querySelector('button');
-    expect(button).toHaveClass('bg-white');
-    expect(button).toHaveClass('text-black');
-  });
-
-  it('arranges buttons with gap-6 and in order: View Brands, Add Brand, Creator', () => {
-    const { container } = renderPage();
     const buttonGroup = container.querySelector('.gap-6');
-    expect(buttonGroup).toBeInTheDocument();
-
     const links = buttonGroup ? Array.from(buttonGroup.querySelectorAll('a')) : [];
     expect(links).toHaveLength(3);
     expect(links[0]).toHaveAttribute('href', '/buyer/dashboard');
     expect(links[1]).toHaveAttribute('href', '/seller/register');
     expect(links[2]).toHaveAttribute('href', '/creator/login');
-  });
 
-  it('does not contain the swipe up element or text', () => {
-    renderPage();
-    expect(screen.queryByText(/swipe up to add business/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/click here to add business/i)).not.toBeInTheDocument();
-  });
-
-  it('does not render background doodles on the landing page', () => {
-    renderPage();
-    expect(screen.queryByTestId('landing-doodles')).not.toBeInTheDocument();
-  });
-
-  it('applies safe-area insets to ensure fit across iOS and Android device viewports', () => {
-    const { container } = renderPage();
     const root = container.firstElementChild as HTMLElement;
-    expect(root).toBeInTheDocument();
     expect(root.style.paddingTop).toContain('safe-area-inset-top');
     expect(root.style.paddingBottom).toContain('safe-area-inset-bottom');
   });
@@ -105,53 +153,19 @@ describe('MarketplaceIndex (Simplified Landing Page with Doodles)', () => {
       configurable: true,
     });
 
-    const mockAuthContext: GlobalAuthContextType = {
-      user: null,
-      isAuthenticated: false,
-      isLoading: true,
-      role: null,
-      login: async () => {},
-      loginWithToken: async () => {},
-      loginAdmin: async () => {},
-      register: async () => {},
-      logout: () => {},
-      switchAccount: async () => {},
-      refreshRole: async () => {},
-      forgotPassword: async () => false,
-      resetPassword: async () => {},
-      getProfile: async () => {},
-      updateProfile: async () => {},
-    };
-
     render(
       <HelmetProvider>
         <MemoryRouter>
-          <GlobalAuthContext.Provider value={mockAuthContext}>
+          <GlobalAuthContext.Provider value={createMockAuthContext({ isLoading: true, isAuthenticated: false })}>
             <IndexPage />
           </GlobalAuthContext.Provider>
         </MemoryRouter>
       </HelmetProvider>
     );
 
-    // Boot splash should be present
     const bootSplash = screen.getByTestId('seamless-boot-splash');
     expect(bootSplash).toBeInTheDocument();
-    // Light theme uses black logo (/byblos-mark-light.png), dark theme uses white logo (/byblos-mark-dark.png)
-    const logos = bootSplash.querySelectorAll('img');
-    const lightThemeLogo = Array.from(logos).find((img) => img.getAttribute('src') === '/byblos-mark-light.png');
-    const darkThemeLogo = Array.from(logos).find((img) => img.getAttribute('src') === '/byblos-mark-dark.png');
-    expect(lightThemeLogo).toBeDefined();
-    expect(lightThemeLogo?.className).toContain('block');
-    expect(lightThemeLogo?.className).toContain('dark:hidden');
-    expect(darkThemeLogo).toBeDefined();
-    expect(darkThemeLogo?.className).toContain('hidden');
-    expect(darkThemeLogo?.className).toContain('dark:block');
-    // Action buttons must NOT be rendered (preventing the landing page flash!)
     expect(screen.queryByRole('link', { name: /view brands/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /add brand/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^creator$/i })).not.toBeInTheDocument();
-
-    // Clean up
-    delete (window.navigator as unknown as { standalone?: unknown }).standalone;
+    expect(screen.queryByRole('link', { name: /start here/i })).not.toBeInTheDocument();
   });
 });

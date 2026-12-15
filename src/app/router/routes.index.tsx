@@ -11,6 +11,7 @@ import { RouteFallback } from '@/app/router/RouteFallback';
 
 // Lazy-loaded pages
 const IndexPage = safeLazy(() => import('@/features/shop/pages/MarketplaceIndex'));
+const StartPage = safeLazy(() => import('@/features/shop/pages/MarketplaceIndex').then((m) => ({ default: m.StartPage })));
 const ShopPage = safeLazy(() => import('@/features/shop/pages/ShopPage'));
 
 // Lazy-loaded public & auth pages
@@ -26,6 +27,14 @@ export const routes = [
     element: (
       <Suspense fallback={<RouteFallback />}>
         <IndexPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/start',
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <StartPage />
       </Suspense>
     ),
   },
