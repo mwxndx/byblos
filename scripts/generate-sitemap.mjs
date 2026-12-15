@@ -73,6 +73,12 @@ async function generateSitemap() {
     }
 
     const dynamicRoutes = await fetchDynamicSellerRoutes();
+    if (process.env.VERCEL && dynamicRoutes.length === 0) {
+      if (existsSync(sitemapPath)) unlinkSync(sitemapPath);
+      console.log('VERCEL build with 0 dynamic seller routes — omitting static sitemap.xml so vercel.json proxy serves live sitemap.');
+      return;
+    }
+
     const allRoutes = [...routes, ...dynamicRoutes];
 
     // Create a stream to write to
