@@ -19,7 +19,7 @@ export function buildOrganizationSchema(): Record<string, unknown> {
     alternateName: 'ByblosHQ',
     url: SITE_URL,
     logo: DEFAULT_OG_IMAGE,
-    description: 'Social commerce and shop infrastructure for sellers and creators in Nairobi, Kenya.',
+    description: 'Social commerce and digital economy infrastructure for buyers, sellers, and creators in Nairobi, Kenya, and across Africa.',
     sameAs: [
       'https://twitter.com/byblosafrica',
       'https://instagram.com/byblosafrica',
@@ -27,7 +27,7 @@ export function buildOrganizationSchema(): Record<string, unknown> {
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'Customer Support',
-      areaServed: 'KE',
+      areaServed: ['KE', 'Africa'],
       availableLanguage: ['en', 'sw'],
     },
   };

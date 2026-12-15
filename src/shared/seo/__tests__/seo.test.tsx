@@ -21,6 +21,12 @@ describe('SEO System & Structured Data Generator', () => {
     expect(org.name).toBe(SITE_NAME);
     expect(org.url).toBe(SITE_URL);
     expect(org.logo).toContain('android-chrome-512x512.png');
+    expect(String(org.description)).toMatch(/nairobi/i);
+    expect(String(org.description)).toMatch(/kenya/i);
+    expect(String(org.description)).toMatch(/africa/i);
+    const contact = org.contactPoint as { areaServed: string[] };
+    expect(contact.areaServed).toContain('KE');
+    expect(contact.areaServed).toContain('Africa');
   });
 
   it('builds valid schema.org WebSite definition with SearchAction', () => {

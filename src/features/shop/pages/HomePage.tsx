@@ -65,7 +65,7 @@ export function HomePage() {
                   The trusted digital economy for buying, selling, and earning online.
                 </h1>
                 <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
-                  Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services.
+                  Byblos connects buyers, independent sellers, and social media creators across Nairobi, Kenya, and Africa in one secure marketplace for physical goods, digital products, and bookable services.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                   <Link

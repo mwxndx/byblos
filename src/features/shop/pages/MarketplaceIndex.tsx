@@ -182,8 +182,8 @@ const IndexPage = () => {
     return (
       <>
         <SEOHead
-          title="Byblos | The Trusted Digital Economy for Physical, Digital & Services"
-          description="Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services."
+          title="Byblos | Shop, Sell & Earn in Nairobi, Kenya & Africa"
+          description="Byblos connects buyers, independent sellers, and social media creators in Nairobi, Kenya, and across Africa—with escrow payments, centralized package collection, door deliveries, and creator commissions."
           image="https://www.byblosafrica.site/images/nairobi.jpg"
           url="https://www.byblosafrica.site/"
           canonical="https://www.byblosafrica.site/"
@@ -197,8 +197,8 @@ const IndexPage = () => {
   return (
     <>
       <SEOHead
-        title="Byblos | The Trusted Digital Economy for Physical, Digital & Services"
-        description="Byblos connects buyers, independent sellers, and social media creators in one secure marketplace for physical goods, digital products, and bookable services."
+        title="Byblos | Shop, Sell & Earn in Nairobi, Kenya & Africa"
+        description="Byblos connects buyers, independent sellers, and social media creators in Nairobi, Kenya, and across Africa—with escrow payments, centralized package collection, door deliveries, and creator commissions."
         image="https://www.byblosafrica.site/images/nairobi.jpg"
         url="https://www.byblosafrica.site/"
         canonical="https://www.byblosafrica.site/"

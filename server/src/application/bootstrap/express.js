@@ -279,6 +279,7 @@ export default async (app) => {
     app.use('/health', healthRoutes);
 
     app.get('/', (req, res) => {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.status(200).json({ status: 'ok', message: 'Byblos API is operational' });
     });
 

@@ -22,6 +22,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "https://api.byblosafrica.site/sitemap.xml" },
     { "source": "/api/:path*", "destination": "https://api.byblosafrica.site/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

@@ -31,7 +31,7 @@ router.get('/sitemap.xml', async (req, res) => {
         let sellerRows = [];
         try {
             const sellerRes = await pool.query(
-                `SELECT shop_name, updated_at FROM sellers WHERE status = 'active' AND shop_name IS NOT NULL`
+                `SELECT shop_name, slug, updated_at FROM sellers WHERE status = 'active' AND (slug IS NOT NULL OR shop_name IS NOT NULL)`
             );
             sellerRows = sellerRes.rows;
         } catch {
@@ -51,10 +51,11 @@ router.get('/sitemap.xml', async (req, res) => {
         }
 
         for (const seller of sellerRows) {
-            if (!seller.shop_name) continue;
+            const identifier = seller.slug || (seller.shop_name ? encodeURIComponent(seller.shop_name) : null);
+            if (!identifier) continue;
             const lastMod = seller.updated_at ? new Date(seller.updated_at).toISOString() : new Date().toISOString();
             xml += `  <url>\n`;
-            xml += `    <loc>${baseUrl}/${encodeURIComponent(seller.shop_name)}</loc>\n`;
+            xml += `    <loc>${baseUrl}/${identifier}</loc>\n`;
             xml += `    <lastmod>${lastMod}</lastmod>\n`;
             xml += `    <changefreq>daily</changefreq>\n`;
             xml += `    <priority>0.8</priority>\n`;
@@ -73,8 +74,16 @@ router.get('/sitemap.xml', async (req, res) => {
     }
 });
 
-// Serve /robots.txt dynamically matching production public/robots.txt
+// Serve /robots.txt dynamically: block indexing on api.* host, allow public site
 router.get('/robots.txt', (req, res) => {
+    const host = String(req.hostname || req.headers.host || '').toLowerCase();
+    if (host.startsWith('api.')) {
+        res.header('Content-Type', 'text/plain');
+        res.header('X-Robots-Tag', 'noindex, nofollow');
+        res.header('Cache-Control', 'public, max-age=86400');
+        return res.send('User-agent: *\nDisallow: /\n');
+    }
+
     const baseUrl = (process.env.FRONTEND_URL || 'https://www.byblosafrica.site').replace(/\/$/, '');
     const robotsContent = `User-agent: *
 Allow: /
