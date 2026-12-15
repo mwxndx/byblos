@@ -290,25 +290,25 @@ export function HomePage() {
               <div className="flex flex-col items-center rounded-2xl border border-black/10 bg-[#f8f8f7] p-6 text-center">
                 <img
                   src="/images/roy.jpeg"
-                  alt="Roy — CEO"
+                  alt="Roy Mwenda — Founder"
                   className="h-28 w-28 rounded-full border border-black/10 object-cover"
                   width={112}
                   height={112}
                 />
-                <h3 className="mt-4 text-lg font-bold">Roy</h3>
-                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-yellow-600">CEO</p>
+                <h3 className="mt-4 text-lg font-bold">Roy Mwenda</h3>
+                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-yellow-600">Founder</p>
               </div>
               <div className="flex flex-col items-center rounded-2xl border border-black/10 bg-[#f8f8f7] p-6 text-center">
                 <img
                   src="/images/joe.jfif"
-                  alt="Joe — Chief Marketing Officer"
+                  alt="Joen Annel — Cofounder"
                   className="h-28 w-28 rounded-full border border-black/10 object-cover"
                   width={112}
                   height={112}
                 />
-                <h3 className="mt-4 text-lg font-bold">Joe</h3>
+                <h3 className="mt-4 text-lg font-bold">Joen Annel</h3>
                 <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-yellow-600">
-                  Chief Marketing Officer
+                  Cofounder
                 </p>
               </div>
             </div>

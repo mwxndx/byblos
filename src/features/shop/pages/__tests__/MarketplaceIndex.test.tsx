@@ -71,8 +71,10 @@ describe('MarketplaceIndex (Webapp Homepage vs Native/PWA Landing Launcher)', ()
     expect(screen.getAllByText(/^for creators$/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('heading', { name: /how byblos works/i })).toBeInTheDocument();
 
-    expect(screen.getByAltText(/roy — ceo/i)).toHaveAttribute('src', '/images/roy.jpeg');
-    expect(screen.getByAltText(/joe — chief marketing officer/i)).toHaveAttribute('src', '/images/joe.jfif');
+    expect(screen.getByAltText(/roy mwenda — founder/i)).toHaveAttribute('src', '/images/roy.jpeg');
+    expect(screen.getByAltText(/joen annel — cofounder/i)).toHaveAttribute('src', '/images/joe.jfif');
+    expect(screen.getByText(/roy mwenda/i)).toBeInTheDocument();
+    expect(screen.getByText(/joen annel/i)).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: /privacy policy/i })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: /terms of service/i })).toHaveAttribute('href', '/terms');
