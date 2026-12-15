@@ -41,6 +41,22 @@ const LandingHome = () => (
       </Button>
     </Link>
 
+    {!isNativeApp() && !isAppInstalled() && (
+      <Link
+        to="/"
+        className="absolute z-20"
+        style={{
+          top: 'max(2.5rem, calc(env(safe-area-inset-top, 0px) + 0.85rem))',
+          right: 'max(1rem, calc(env(safe-area-inset-right, 0px) + 0.5rem))',
+        }}
+        aria-label="Go to homepage"
+      >
+        <Button className="h-10 rounded-full border border-separator bg-fill px-4 text-xs font-semibold hover:bg-fill-2">
+          Homepage
+        </Button>
+      </Link>
+    )}
+
     <div className="relative z-10 my-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center lg:flex-row lg:items-center px-4 sm:px-8">
       {/* Left side on desktop: occupies half the left side, placed in the middle */}
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center p-8 lg:p-12">

@@ -97,6 +97,7 @@ describe('MarketplaceIndex (Webapp Homepage vs Native/PWA Landing Launcher)', ()
     );
 
     expect(screen.queryByRole('link', { name: /start here/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /go to homepage/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /view brands/i })).toHaveAttribute('href', '/buyer/dashboard');
     expect(screen.getByRole('link', { name: /add brand/i })).toHaveAttribute('href', '/seller/register');
     expect(screen.getByRole('link', { name: /^creator$/i })).toHaveAttribute('href', '/creator/login');
@@ -119,11 +120,15 @@ describe('MarketplaceIndex (Webapp Homepage vs Native/PWA Landing Launcher)', ()
     );
 
     expect(screen.queryByRole('link', { name: /start here/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /go to homepage/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /view brands/i })).toHaveAttribute('href', '/buyer/dashboard');
   });
 
   it('renders LandingHome at /start with logos, illustration, and View Brands / Add Brand / Creator buttons', () => {
     const { container } = renderStart();
+
+    const homepageLink = screen.getByRole('link', { name: /go to homepage/i });
+    expect(homepageLink).toHaveAttribute('href', '/');
 
     const logos = screen.getAllByAltText('Byblos logo');
     expect(logos.length).toBeGreaterThanOrEqual(1);
